@@ -519,7 +519,7 @@ class _HomePageState extends State<HomePage> {
             isExpanded: true,
             menuMaxHeight: 340,
             borderRadius: BorderRadius.circular(12),
-            style: const TextStyle(fontSize: 13, color: Colors.black87),
+            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
             items: [
               for (final o in filtered)
                 DropdownMenuItem(
@@ -528,7 +528,7 @@ class _HomePageState extends State<HomePage> {
                     o.localizedLabel(),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5),
+                    style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface),
                   ),
                 ),
             ],
@@ -600,22 +600,21 @@ class _HomePageState extends State<HomePage> {
               Text(l10n.f("youPlay", [game.colorName(game.playerColor)])),
             ],
           ),
-          const SizedBox(height: 6),
-          // build visibile per diagnostica versione
-          Text(
-            'build ${const String.fromEnvironment('BUILD_ID', defaultValue: 'locale')}',
-            style: TextStyle(fontSize: 10, color: Theme.of(context).hintColor),
-          ),
           const SizedBox(height: 12),
           // Riga impostazioni: lingua, tema giorno/notte e donazioni
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               PopupMenuButton<AppLanguage>(
                 tooltip: l10n.t("language"),
                 icon: const Icon(Icons.translate),
                 initialValue: l10n.lang,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                style: IconButton.styleFrom(
+                  shape: const CircleBorder(),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                  padding: const EdgeInsets.all(14),
+                ),
                 onSelected: (l) => l10n.setLang(l),
                 itemBuilder: (_) => [
                   for (final l in AppLanguage.values)
@@ -625,13 +624,18 @@ class _HomePageState extends State<HomePage> {
                     ),
                 ],
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 8),
               IconButton(
                 tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
                 onPressed: AppTheme.instance.toggle,
                 icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
+                style: IconButton.styleFrom(
+                  shape: const CircleBorder(),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                  padding: const EdgeInsets.all(14),
+                ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 8),
               Tooltip(
                 message: donateLabel(l10n.lang.name),
                 child: OutlinedButton(
@@ -742,10 +746,8 @@ class AdvantageBar extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Colors.black38, width: 1.5),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x22000000), blurRadius: 3, offset: Offset(0, 1)),
-                ],
+                border: Border.all(color: Theme.of(context).colorScheme.outline, width: 1.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
