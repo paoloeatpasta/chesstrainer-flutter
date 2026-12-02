@@ -470,6 +470,7 @@ class _HomePageState extends State<HomePage> {
           DropdownButton<AppLanguage>(
             value: l10n.lang,
             isExpanded: true,
+            borderRadius: BorderRadius.circular(12),
             items: [
               for (final l in AppLanguage.values)
                 DropdownMenuItem(value: l, child: Text("${l.flag} ${l.nativeName}")),
@@ -483,6 +484,7 @@ class _HomePageState extends State<HomePage> {
           DropdownButton<int>(
             value: game.selectedElo,
             isExpanded: true,
+            borderRadius: BorderRadius.circular(12),
             items: [
               for (final e in GameModel.eloOptions) DropdownMenuItem(value: e, child: Text("$e")),
             ],
@@ -704,19 +706,22 @@ class AdvantageBar extends StatelessWidget {
                 Positioned.fill(
                   child: Align(
                     alignment: Alignment(0, labelDy),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: (whiteAdv ? Colors.black : Colors.white).withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 10,
-                          height: 1.0,
-                          fontWeight: FontWeight.w800,
-                          color: whiteAdv ? Colors.white : Colors.black,
+                    child: RotatedBox(
+                      quarterTurns: 3,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: (whiteAdv ? Colors.black : Colors.white).withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.0,
+                            fontWeight: FontWeight.w800,
+                            color: whiteAdv ? Colors.white : Colors.black,
+                          ),
                         ),
                       ),
                     ),
