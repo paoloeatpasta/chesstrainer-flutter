@@ -24,7 +24,9 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter build web --release --base-href /chesstrainer-flutter/
+      # --pwa-strategy=none: nessun service worker, cosi' il browser carica sempre
+        # l'ultima versione pubblicata (niente cache "bloccate" su versioni vecchie)
+        - run: flutter build web --release --base-href /chesstrainer-flutter/ --pwa-strategy=none
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
