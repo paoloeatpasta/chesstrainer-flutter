@@ -240,11 +240,16 @@ class _HomePageState extends State<HomePage> {
     return SizedBox(
       width: size,
       height: size,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: Stack(
-          children: [
-            GestureDetector(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: softShadow(context),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Stack(
+            children: [
+              GestureDetector(
               onTapUp: (details) {
                 final pos = details.localPosition;
                 final sq = boardSqFromCell(
@@ -290,6 +295,7 @@ class _HomePageState extends State<HomePage> {
               ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -483,8 +489,10 @@ class _HomePageState extends State<HomePage> {
       borderRadius: BorderRadius.circular(14),
       color: boxColor,
       border: Border.all(color: outline),
+      boxShadow: softShadow(context),
     );
     // stile comune dei 3 pulsanti circolari: lingua, tema, caffe'
+    final circleShadow = BoxDecoration(shape: BoxShape.circle, boxShadow: softShadow(context));
     final circleStyle = IconButton.styleFrom(
       shape: const CircleBorder(),
       side: BorderSide(color: outline),
@@ -588,16 +596,22 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 12),
           // 4. nuova partita
-          SizedBox(
-            height: rowHeight,
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: game.newGame,
-              style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: softShadow(context),
+            ),
+            child: SizedBox(
+              height: rowHeight,
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: game.newGame,
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n.t("newGame")),
               ),
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n.t("newGame")),
             ),
           ),
           const SizedBox(height: 8),
@@ -662,7 +676,9 @@ class _HomePageState extends State<HomePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              PopupMenuButton<AppLanguage>(
+              DecoratedBox(
+                decoration: circleShadow,
+                child: PopupMenuButton<AppLanguage>(
                 tooltip: l10n.t("language"),
                 icon: const Icon(Icons.translate),
                 initialValue: l10n.lang,
@@ -677,26 +693,26 @@ class _HomePageState extends State<HomePage> {
                     ),
                 ],
               ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
-                onPressed: AppTheme.instance.toggle,
-                icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
-                style: circleStyle,
               ),
               const SizedBox(width: 8),
-              IconButton(
-                tooltip: donateLabel(l10n.lang.name),
-                onPressed: () => openDonatePage(),
-                icon: const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: Text('☕'),
-                  ),
+              DecoratedBox(
+                decoration: circleShadow,
+                child: IconButton(
+                  tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
+                  onPressed: AppTheme.instance.toggle,
+                  icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
+                  style: circleStyle,
                 ),
-                style: circleStyle,
+              ),
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: circleShadow,
+                child: IconButton(
+                  tooltip: donateLabel(l10n.lang.name),
+                  onPressed: () => openDonatePage(),
+                  icon: const Icon(Icons.coffee),
+                  style: circleStyle,
+                ),
               ),
             ],
           ),
@@ -735,6 +751,15 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
+
+/// Ombra morbida condivisa: scacchiera, selettori e pulsanti.
+List<BoxShadow> softShadow(BuildContext context) => [
+      BoxShadow(
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
+        blurRadius: 4,
+        offset: const Offset(0, 1),
+      ),
+    ];
 
 /// Barra verticale del vantaggio (stile chess.com): bianco in basso, nero in alto,
 /// con il valore del vantaggio scritto sopra la barra. Basata sulla valutazione
@@ -800,13 +825,7 @@ class AdvantageBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(color: outline, width: 2.5),
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
+                boxShadow: softShadow(context),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(7),
