@@ -25,6 +25,20 @@ class ChessTrainerApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF664F38)),
         useMaterial3: true,
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        dropdownMenuTheme: const DropdownMenuThemeData(),
       ),
       home: HomePage(game: game),
       debugShowCheckedModeBanner: false,
@@ -191,8 +205,10 @@ class _HomePageState extends State<HomePage> {
             : game.pieceViews;
         return AspectRatio(
           aspectRatio: 1,
-          child: Stack(
-            children: [
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Stack(
+              children: [
               GestureDetector(
                 onTapUp: (details) {
                   final pos = details.localPosition;
@@ -238,6 +254,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
             ],
+          ),
           ),
         );
       },
@@ -325,7 +342,10 @@ class _HomePageState extends State<HomePage> {
       width: cell,
       height: cell,
       child: Container(
-        decoration: BoxDecoration(border: Border.all(color: Colors.yellow, width: 4)),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Colors.yellow, width: 4),
+        ),
       ),
     ));
     return out;
@@ -542,13 +562,18 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           const SizedBox(height: 12),
-          // Pulsante donazioni: apre la pagina Ko-fi dello sviluppatore nel browser
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => openDonatePage(),
-              icon: const Text('☕'),
-              label: Text(donateLabel(l10n.lang.name)),
+          // Pulsante donazioni: solo icona, apre la pagina Ko-fi nel browser
+          Center(
+            child: Tooltip(
+              message: donateLabel(l10n.lang.name),
+              child: OutlinedButton(
+                onPressed: () => openDonatePage(),
+                style: OutlinedButton.styleFrom(
+                  shape: const CircleBorder(),
+                  padding: const EdgeInsets.all(14),
+                ),
+                child: const Text('☕', style: TextStyle(fontSize: 22)),
+              ),
             ),
           ),
         ],
