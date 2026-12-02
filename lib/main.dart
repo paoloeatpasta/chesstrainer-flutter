@@ -489,10 +489,8 @@ class _HomePageState extends State<HomePage> {
       borderRadius: BorderRadius.circular(14),
       color: boxColor,
       border: Border.all(color: outline),
-      boxShadow: softShadow(context),
     );
     // stile comune dei 3 pulsanti circolari: lingua, tema, caffe'
-    final circleShadow = BoxDecoration(shape: BoxShape.circle, boxShadow: softShadow(context));
     final circleStyle = IconButton.styleFrom(
       shape: const CircleBorder(),
       side: BorderSide(color: outline),
@@ -596,22 +594,16 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 12),
           // 4. nuova partita
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: softShadow(context),
-            ),
-            child: SizedBox(
-              height: rowHeight,
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: game.newGame,
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.t("newGame")),
+          SizedBox(
+            height: rowHeight,
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: game.newGame,
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.t("newGame")),
             ),
           ),
           const SizedBox(height: 8),
@@ -676,9 +668,7 @@ class _HomePageState extends State<HomePage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              DecoratedBox(
-                decoration: circleShadow,
-                child: PopupMenuButton<AppLanguage>(
+              PopupMenuButton<AppLanguage>(
                 tooltip: l10n.t("language"),
                 icon: const Icon(Icons.translate),
                 initialValue: l10n.lang,
@@ -693,26 +683,19 @@ class _HomePageState extends State<HomePage> {
                     ),
                 ],
               ),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
+                onPressed: AppTheme.instance.toggle,
+                icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
+                style: circleStyle,
               ),
               const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: circleShadow,
-                child: IconButton(
-                  tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
-                  onPressed: AppTheme.instance.toggle,
-                  icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
-                  style: circleStyle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: circleShadow,
-                child: IconButton(
-                  tooltip: donateLabel(l10n.lang.name),
-                  onPressed: () => openDonatePage(),
-                  icon: const Icon(Icons.coffee),
-                  style: circleStyle,
-                ),
+              IconButton(
+                tooltip: donateLabel(l10n.lang.name),
+                onPressed: () => openDonatePage(),
+                icon: const Icon(Icons.coffee),
+                style: circleStyle,
               ),
             ],
           ),
