@@ -71,3 +71,14 @@ I file `*_data.dart` sono generati a partire dalle tabelle della versione Swift 
 ## Come funziona il motore
 
 La forza del motore è regolata via le opzioni UCI di Stockfish (`UCI_Elo`, `Skill Level`, `UCI_LimitStrength`): sotto Elo 1320 il pacchetto usa la combinazione minima consentita più un `Skill Level` proporzionale. Su tutte le piattaforme Stockfish gira in-process tramite FFI (package [`stockfish`](https://pub.dev/packages/stockfish)), senza file binari esterni da installare.
+
+## Verificare senza un PC Windows
+
+La repo include un workflow **GitHub Actions** (`.github/workflows/build.yml`) che a ogni push su `main`:
+
+1. esegue `flutter analyze` e tutti i test;
+2. compila l'app su una macchina **Windows** di GitHub e pubblica l'`exe` come artifact;
+3. compila l'**APK Android** (per architettura) e lo pubblica come artifact;
+4. compila l'app **macOS** (se un runner è disponibile).
+
+Per scaricare gli eseguibili senza avere un PC Windows: apri la repo → scheda **Actions** → clicca l'ultima esecuzione di *Build & Test* → sezione **Artifacts** in fondo alla pagina → scarica `chesstrainer-windows` o `chesstrainer-android`. L'APK si installa su un telefono Android abilitando "Installa app da origini sconosciute".

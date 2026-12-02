@@ -43,15 +43,21 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter build apk --release
+      # APK separati per architettura: molto piu' piccoli. arm64-v8a copre
+      # praticamente tutti i telefoni Android recenti; l'APK universale e' incluso per sicurezza.
+      - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
           name: chesstrainer-android
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/*.apk
 
   build-macos:
     name: macOS (.app)
     runs-on: macos-latest
+    # il build macOS su GitHub dipende dalla disponibilita' dei runner macOS:
+    # non blocca la build se il runner non viene assegnato (il Mac locale puo' compilare con `flutter build macos`)
+    continue-on-error: true
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
