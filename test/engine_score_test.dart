@@ -1,5 +1,5 @@
 import 'package:chesstrainer/main.dart';
-import 'package:chesstrainer/src/engine_native.dart' show UciScoreParser;
+import 'package:chesstrainer/src/engine.dart' show UciScoreParser;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -7,7 +7,6 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 import 'engine.dart';
-import 'engine_native.dart' show UciScoreParser;
 
 /// Stockfish WASM in un Web Worker (file serviti da web/stockfish/).
 class WebEngine implements Engine {
