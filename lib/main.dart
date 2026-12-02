@@ -10,10 +10,12 @@ import 'src/game_model.dart';
 import 'src/i18n.dart';
 import 'src/openings.dart';
 import 'src/piece_images.dart';
+import 'src/theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await L10n.instance.load();
+  await AppTheme.instance.load();
   final game = GameModel();
   game.initPieces();
   runApp(ChessTrainerApp(game: game));
@@ -25,28 +27,37 @@ class ChessTrainerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Chess Trainer',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF664F38)),
-        useMaterial3: true,
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    return ListenableBuilder(
+      listenable: AppTheme.instance,
+      builder: (context, _) {
+        final dark = AppTheme.instance.dark;
+        return MaterialApp(
+          title: 'Chess Trainer',
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF664F38),
+              brightness: dark ? Brightness.dark : Brightness.light,
+            ),
+            useMaterial3: true,
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            dropdownMenuTheme: const DropdownMenuThemeData(),
           ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        dropdownMenuTheme: const DropdownMenuThemeData(),
-      ),
-      home: HomePage(game: game),
-      debugShowCheckedModeBanner: false,
+          home: HomePage(game: game),
+          debugShowCheckedModeBanner: false,
+        );
+      },
     );
   }
 }
@@ -154,7 +165,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: narrow ? AppBar(title: const Text('Chess Trainer')) : null,
       body: ListenableBuilder(
-        listenable: Listenable.merge([game]),
+        listenable: Listenable.merge([game, AppTheme.instance]),
         builder: (context, _) {
           if (narrow) {
             return SingleChildScrollView(
@@ -474,19 +485,6 @@ class _HomePageState extends State<HomePage> {
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          DropdownButton<AppLanguage>(
-            value: l10n.lang,
-            isExpanded: true,
-            borderRadius: BorderRadius.circular(12),
-            items: [
-              for (final l in AppLanguage.values)
-                DropdownMenuItem(value: l, child: Text("${l.flag} ${l.nativeName}")),
-            ],
-            onChanged: (l) {
-              if (l != null) l10n.setLang(l);
-            },
-          ),
-          const SizedBox(height: 8),
           Text(l10n.t("eloOpponent"), style: Theme.of(context).textTheme.titleSmall),
           DropdownButton<int>(
             value: game.selectedElo,
@@ -609,19 +607,43 @@ class _HomePageState extends State<HomePage> {
             style: TextStyle(fontSize: 10, color: Theme.of(context).hintColor),
           ),
           const SizedBox(height: 12),
-          // Pulsante donazioni: solo icona, apre la pagina Ko-fi nel browser
-          Center(
-            child: Tooltip(
-              message: donateLabel(l10n.lang.name),
-              child: OutlinedButton(
-                onPressed: () => openDonatePage(),
-                style: OutlinedButton.styleFrom(
-                  shape: const CircleBorder(),
-                  padding: const EdgeInsets.all(14),
-                ),
-                child: const Text('☕', style: TextStyle(fontSize: 22)),
+          // Riga impostazioni: lingua, tema giorno/notte e donazioni
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              PopupMenuButton<AppLanguage>(
+                tooltip: l10n.t("language"),
+                icon: const Icon(Icons.translate),
+                initialValue: l10n.lang,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                onSelected: (l) => l10n.setLang(l),
+                itemBuilder: (_) => [
+                  for (final l in AppLanguage.values)
+                    PopupMenuItem(
+                      value: l,
+                      child: Text("${l.flag} ${l.nativeName}"),
+                    ),
+                ],
               ),
-            ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
+                onPressed: AppTheme.instance.toggle,
+                icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
+              ),
+              const SizedBox(width: 4),
+              Tooltip(
+                message: donateLabel(l10n.lang.name),
+                child: OutlinedButton(
+                  onPressed: () => openDonatePage(),
+                  style: OutlinedButton.styleFrom(
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(14),
+                  ),
+                  child: const Text('☕', style: TextStyle(fontSize: 22)),
+                ),
+              ),
+            ],
           ),
         ],
       ),
