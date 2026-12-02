@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'src/board.dart';
+import 'src/donate.dart';
 import 'src/game_model.dart';
 import 'src/i18n.dart';
 import 'src/openings.dart';
@@ -539,6 +540,16 @@ class _HomePageState extends State<HomePage> {
               Text(l10n.f("turn", [game.colorName(game.board.turn)])),
               Text(l10n.f("youPlay", [game.colorName(game.playerColor)])),
             ],
+          ),
+          const SizedBox(height: 12),
+          // Pulsante donazioni: apre la pagina Ko-fi dello sviluppatore nel browser
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => openDonatePage(),
+              icon: const Text('☕'),
+              label: Text(donateLabel(l10n.lang.name)),
+            ),
           ),
         ],
       ),

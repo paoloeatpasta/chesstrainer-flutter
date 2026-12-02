@@ -14,6 +14,7 @@ L'app è gratuita e lo resterà; in futuro è prevista la possibilità di lascia
 - Storico mosse in notazione SAN
 - **9 lingue** con selettore a bandierine: 🇬🇧 🇮🇹 🇪🇸 🇫🇷 🇵🇹 🇷🇺 🇨🇳 🇸🇦 🇮🇳
 - Layout responsivo: pannello laterale su desktop, verticale su telefono
+- **Pulsante donazioni** ☕: apre la pagina Ko-fi dello sviluppatore (configurabile in `lib/src/donate.dart`) — l'app resta gratis
 
 ## Requisiti
 
