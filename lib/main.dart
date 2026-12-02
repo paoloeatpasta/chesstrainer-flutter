@@ -184,8 +184,8 @@ class _HomePageState extends State<HomePage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 const panelWidth = 360.0;
-                // spazio per barra (24+8), gap pannello (24), pannello
-                var size = constraints.maxWidth - panelWidth - 56;
+                // colonna numero (30+6) + barra (24) + gap pannello (24), pannello
+                var size = constraints.maxWidth - panelWidth - 84;
                 // spazio per controlli revisione (~64) e padding verticale (32)
                 final availH = constraints.maxHeight - 96;
                 if (availH < size) size = availH;
@@ -298,7 +298,7 @@ class _HomePageState extends State<HomePage> {
   Widget boardSection({double? maxSide}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        var size = constraints.maxWidth - 32;
+        var size = constraints.maxWidth - 68;
         if (maxSide != null && maxSide < size) size = maxSide;
         if (size <= 0) return const SizedBox.shrink();
         return Row(
@@ -716,41 +716,38 @@ class AdvantageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final share = whiteShare(evalCp, materialScore);
-    final whiteAdv = share >= 0.5;
-    final labelColor = whiteAdv ? Colors.black : Colors.white;
-    final textColor = whiteAdv ? Colors.white : Colors.black;
+    final outline = Theme.of(context).colorScheme.outline;
+    final numberColor = Theme.of(context).colorScheme.onSurface;
     return SizedBox(
-      width: 24,
       height: height,
-      child: Column(
+      child: Row(
         children: [
-          // valore del vantaggio sopra la barra, orizzontale e ben leggibile
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-            decoration: BoxDecoration(
-              color: labelColor.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              _label,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.0,
-                fontWeight: FontWeight.w800,
-                color: textColor,
+          // valore del vantaggio a sinistra della barra, in orizzontale
+          SizedBox(
+            width: 30,
+            child: Center(
+              child: Text(
+                _label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: numberColor,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Expanded(
+          const SizedBox(width: 6),
+          SizedBox(
+            width: 24,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Theme.of(context).colorScheme.outline, width: 1.5),
+                border: Border.all(color: outline, width: 2),
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(7),
                 child: Stack(
                   children: [
                     Positioned.fill(child: Container(color: const Color(0xFF1E1E1E))),
@@ -762,7 +759,7 @@ class AdvantageBar extends StatelessWidget {
                         key: const Key('advbar-white'),
                         duration: const Duration(milliseconds: 450),
                         curve: Curves.easeOutCubic,
-                        height: (height - 24) * share,
+                        height: height * share,
                         color: Colors.white,
                       ),
                     ),
