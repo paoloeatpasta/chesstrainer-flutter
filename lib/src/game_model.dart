@@ -7,6 +7,7 @@ import 'engine.dart';
 import 'i18n.dart';
 import 'openings.dart';
 import 'piece_images.dart';
+import 'sounds.dart';
 
 class PieceUI {
   final int id;
@@ -155,6 +156,55 @@ class GameModel extends ChangeNotifier {
     return result;
   }
 
+  /// Annulla l'ultima coppia di mosse (la tua e la risposta del motore).
+  void undo() {
+    if (moves.isEmpty || thinking) return;
+    for (final t in _timers) {
+      t.cancel();
+    }
+    _timers.clear();
+    thinking = false;
+    // rimuovi le ply finche' non torna il tuo turno, poi anche la tua mossa
+    while (history.length > 1 && moves.isNotEmpty && history.last.turn != playerColor) {
+      history.removeLast();
+      moves.removeLast();
+      _moveSANs.removeLast();
+    }
+    if (history.length > 1 && moves.isNotEmpty) {
+      history.removeLast();
+      moves.removeLast();
+      _moveSANs.removeLast();
+    }
+    board = history.last.clone();
+    reviewOffset = 0;
+    gameOver = null;
+    if (opening.id != "free") {
+      _lineIndex = _lineIndex < moves.length ? _lineIndex : moves.length;
+    }
+    lastMove = null;
+    initPieces();
+    _refreshHistory();
+    notifyListeners();
+    _runEval();
+  }
+
+  /// Riepilogo di fine partita.
+  int get movesPlayed => moves.length;
+
+  /// Ultima mossa ancora dentro la linea di apertura (0 = partita libera).
+  int get theoryPly {
+    if (opening.id == "free") return -1;
+    var n = 0;
+    for (var i = 0; i < moves.length && i < opening.moves.length; i++) {
+      if (moves[i].uci == opening.moves[i]) {
+        n = i + 1;
+      } else {
+        break;
+      }
+    }
+    return n;
+  }
+
   void stopEngine() {
     for (final t in _timers) {
       t.cancel();
@@ -292,7 +342,9 @@ class GameModel extends ChangeNotifier {
   void userMove(Move m) {
     if (gameOver != null || thinking || board.turn != playerColor || isReviewing) return;
     final san = board.san(m);
+    final wasCapture = board.sq[m.to] != 0 || (typeOf(board.sq[m.from]) == 1 && m.to == board.ep);
     if (!applyMoveAnimated(m)) return;
+    Sounds.instance.playMove(capture: wasCapture);
     _pushHistory();
     moves.add(m);
     _moveSANs.add(san);
@@ -345,11 +397,13 @@ class GameModel extends ChangeNotifier {
       return;
     }
     final san = board.san(mv);
+    final wasCapture = board.sq[mv.to] != 0;
     if (!applyMoveAnimated(mv)) {
       thinking = false;
       notifyListeners();
       return;
     }
+    Sounds.instance.playMove(capture: wasCapture);
     _pushHistory();
     moves.add(mv);
     _moveSANs.add(san);

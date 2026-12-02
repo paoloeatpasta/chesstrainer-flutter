@@ -9,13 +9,16 @@ import 'src/donate.dart';
 import 'src/game_model.dart';
 import 'src/i18n.dart';
 import 'src/openings.dart';
+import 'src/extra_labels.dart';
 import 'src/piece_images.dart';
+import 'src/sounds.dart';
 import 'src/theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await L10n.instance.load();
   await AppTheme.instance.load();
+  await Sounds.instance.load();
   final game = GameModel();
   game.initPieces();
   runApp(ChessTrainerApp(game: game));
@@ -137,12 +140,21 @@ class _HomePageState extends State<HomePage> {
     }
     final candidates = legalTargets.where((m) => m.to == sq).toList();
     if (candidates.isNotEmpty) {
-      final m = candidates.firstWhere((m) => m.promo == 0, orElse: () => candidates.first);
-      game.userMove(m);
+      final normal = candidates.where((m) => m.promo == 0).toList();
+      if (normal.isNotEmpty) {
+        game.userMove(normal.first);
+        setState(() {
+          selected = null;
+          legalTargets = [];
+        });
+        return;
+      }
+      // promozione: chiedi il pezzo
       setState(() {
         selected = null;
         legalTargets = [];
       });
+      _choosePromotion(candidates.first);
       return;
     }
     final p = b.sq[sq];
@@ -165,7 +177,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: narrow ? AppBar(title: const Text('Chess Trainer')) : null,
       body: ListenableBuilder(
-        listenable: Listenable.merge([game, AppTheme.instance]),
+        listenable: Listenable.merge([game, AppTheme.instance, Sounds.instance]),
         builder: (context, _) {
           if (narrow) {
             return SingleChildScrollView(
@@ -409,6 +421,36 @@ class _HomePageState extends State<HomePage> {
     return out;
   }
 
+  Future<void> _choosePromotion(Move base) async {
+    final l10n = L10n.instance;
+    final colorChar = game.playerColor == kWhite ? 'w' : 'b';
+    final piece = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(extraLabel('promotion', l10n.lang.name)),
+        content: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            for (final t in [5, 4, 3, 2])
+              IconButton(
+                iconSize: 44,
+                onPressed: () => Navigator.of(context).pop(t),
+                icon: SvgPicture.asset(
+                  'assets/pieces/$colorChar${['', '', 'N', 'B', 'R', 'Q'][t]}.svg',
+                  width: 44,
+                  height: 44,
+                  errorBuilder: (_, __, ___) => _glyphFallback(makePiece(t, game.playerColor), 44),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (piece != null) {
+      game.userMove(Move(base.from, base.to, piece));
+    }
+  }
+
   Widget _pieceWidget(PieceUI pv, double cell, {required bool animate}) {
     final (col, row) = screenCell(pv.sq);
     final svgData = PieceImages.svg(pv.piece);
@@ -455,6 +497,13 @@ class _HomePageState extends State<HomePage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          IconButton(
+            tooltip: extraLabel('undo', l10n.lang.name),
+            onPressed: game.moves.isEmpty || game.thinking || game.isReviewing
+                ? null
+                : game.undo,
+            icon: const Icon(Icons.undo),
+          ),
           IconButton(
             tooltip: l10n.t("back"),
             onPressed: game.reviewOffset >= game.history.length - 1 ? null : game.goBack,
@@ -622,6 +671,30 @@ class _HomePageState extends State<HomePage> {
               text: game.gameOver!,
               won: game.gameOver == l10n.t("mateWin"),
             ),
+            const SizedBox(height: 8),
+            // riepilogo: mosse, apertura seguita, materiale
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                border: Border.all(color: Theme.of(context).colorScheme.outline),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    extraLabel('summary', l10n.lang.name),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${extraLabel('movesPlayed', l10n.lang.name)}: ${game.movesPlayed}'),
+                  Text(_theoryLine(l10n)),
+                  Text(game.materialText),
+                ],
+              ),
+            ),
           ],
           const Divider(height: 24),
           Row(
@@ -714,11 +787,29 @@ class _HomePageState extends State<HomePage> {
                   style: circleStyle,
                 ),
               ),
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: circleShadow,
+                child: IconButton(
+                  tooltip: extraLabel('sound', l10n.lang.name),
+                  onPressed: Sounds.instance.toggle,
+                  icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
+                  style: circleStyle,
+                ),
+              ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  String _theoryLine(L10n l10n) {
+    final ply = game.theoryPly;
+    if (ply < 0) return extraLabel('theoryLeft', l10n.lang.name);
+    if (ply >= game.opening.moves.length) return extraLabel('theoryFull', l10n.lang.name);
+    final move = (ply + 1) ~/ 2;
+    return extraLabel('theoryUntil', l10n.lang.name).replaceFirst('%d', '$move');
   }
 
   Widget capturedRow(List<int> pieces) {
