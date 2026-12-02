@@ -513,43 +513,34 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 12),
           // 1. cerca apertura o difesa
           Text(l10n.t("openingDefense"), style: Theme.of(context).textTheme.titleSmall),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: softShadow(context),
-            ),
-            child: SizedBox(
+          // 1. cerca apertura o difesa (stesso riquadro delle tendine)
+          Container(
             height: rowHeight,
-            width: double.infinity,
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: l10n.t("searchPh"),
-                filled: true,
-                fillColor: boxColor,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: outline),
+            decoration: selectorBox,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Center(
+              child: TextField(
+                style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
+                decoration: InputDecoration.collapsed(
+                  hintText: l10n.t("searchPh"),
+                  hintStyle: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).hintColor,
+                  ),
+                ).copyWith(
+                  border: InputBorder.none,
+                  filled: false,
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: outline),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: outline, width: 2),
-                ),
+                onChanged: (q) {
+                  setState(() {
+                    openingSearch = q;
+                    final f = filterOpenings(q);
+                    if (f.isNotEmpty && game.selectedOpeningId != f.first.id) {
+                      game.selectedOpeningId = f.first.id;
+                    }
+                  });
+                },
               ),
-              onChanged: (q) {
-                setState(() {
-                  openingSearch = q;
-                  final f = filterOpenings(q);
-                  if (f.isNotEmpty && game.selectedOpeningId != f.first.id) {
-                    game.selectedOpeningId = f.first.id;
-                  }
-                });
-              },
-            ),
             ),
           ),
           const SizedBox(height: 8),
