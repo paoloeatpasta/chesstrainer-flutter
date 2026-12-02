@@ -170,28 +170,42 @@ class _HomePageState extends State<HomePage> {
           }
           return Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // spazio per i controlli di revisione sotto la scacchiera
-                      final side = constraints.maxHeight - 64;
-                      return Column(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const panelWidth = 360.0;
+                // spazio per barra (18+8), gap pannello (24), pannello, controlli (64)
+                var size = constraints.maxWidth - panelWidth - 50;
+                // spazio per controlli revisione (~64) e padding verticale (32)
+                final availH = constraints.maxHeight - 96;
+                if (availH < size) size = availH;
+                if (size < 240) size = 240;
+                return Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AdvantageBar(
+                        evalCp: game.evalCp,
+                        materialScore: game.materialScore,
+                        height: size,
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          boardSection(maxSide: side),
-                          reviewControls(),
+                          _boardBox(size),
+                          SizedBox(width: size, child: reviewControls()),
                         ],
-                      );
-                    },
+                      ),
+                      const SizedBox(width: 24),
+                      SizedBox(
+                        width: panelWidth,
+                        child: SingleChildScrollView(child: sidePanel()),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(
-                  width: 340,
-                  child: SingleChildScrollView(child: sidePanel()),
-                ),
-              ],
+                );
+              },
             ),
           );
         },
@@ -199,88 +213,89 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Scacchiera quadrata nuda (senza barra vantaggio), lato fisso.
+  Widget _boardBox(double size) {
+    final cell = size / 8;
+    final shown = game.displayedBoard;
+    final inCheckSq = !game.isReviewing && game.board.inCheck(game.board.turn)
+        ? game.board.kingSq(game.board.turn)
+        : null;
+    final List<PieceUI> pieces = game.isReviewing
+        ? [
+            for (var sq = 0; sq < 64; sq++)
+              if (shown.sq[sq] != 0) PieceUI(id: sq, sq: sq, piece: shown.sq[sq]),
+          ]
+        : game.pieceViews;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
+          children: [
+            GestureDetector(
+              onTapUp: (details) {
+                final pos = details.localPosition;
+                final sq = boardSqFromCell(
+                  (pos.dx / cell).floor(),
+                  (pos.dy / cell).floor(),
+                );
+                if (sq != null) handleTap(sq);
+              },
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Stack(
+                  children: [
+                    for (var i = 0; i < 64; i++) _square(i, cell),
+                    if (!game.isReviewing && inCheckSq != null) _checkOverlay(inCheckSq, cell),
+                    if (!game.isReviewing && game.lastMove != null)
+                      ..._lastMoveOverlay(game.lastMove!, cell),
+                    for (final pv in pieces) _pieceWidget(pv, cell, animate: !game.isReviewing),
+                    if (!game.isReviewing && selected != null) ..._selectionOverlay(selected!, cell),
+                  ],
+                ),
+              ),
+            ),
+            if (game.isReviewing)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    game.reviewInfo,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Layout stretto (telefono): barra + scacchiera a tutta larghezza.
   Widget boardSection({double? maxSide}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // larghezza della barra vantaggio + spazio (18 + 8)
         var size = constraints.maxWidth - 26;
         if (maxSide != null && maxSide < size) size = maxSide;
         if (size <= 0) return const SizedBox.shrink();
-        final cell = size / 8;
-        final shown = game.displayedBoard;
-        final inCheckSq = !game.isReviewing && game.board.inCheck(game.board.turn)
-            ? game.board.kingSq(game.board.turn)
-            : null;
-        final List<PieceUI> pieces = game.isReviewing
-            ? [
-                for (var sq = 0; sq < 64; sq++)
-                  if (shown.sq[sq] != 0) PieceUI(id: sq, sq: sq, piece: shown.sq[sq]),
-              ]
-            : game.pieceViews;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AdvantageBar(evalCp: game.evalCp, materialScore: game.materialScore, height: size),
             const SizedBox(width: 8),
-            Expanded(
-              child: Center(
-              child: SizedBox(
-              width: size,
-              height: size,
-              child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Stack(
-              children: [
-              GestureDetector(
-                onTapUp: (details) {
-                  final pos = details.localPosition;
-                  final sq = boardSqFromCell(
-                    (pos.dx / cell).floor(),
-                    (pos.dy / cell).floor(),
-                  );
-                  if (sq != null) handleTap(sq);
-                },
-                child: SizedBox(
-                  width: size,
-                  height: size,
-                  child: Stack(
-                    children: [
-                      for (var i = 0; i < 64; i++) _square(i, cell),
-                      if (!game.isReviewing && inCheckSq != null) _checkOverlay(inCheckSq, cell),
-                      if (!game.isReviewing && game.lastMove != null)
-                        ..._lastMoveOverlay(game.lastMove!, cell),
-                      for (final pv in pieces) _pieceWidget(pv, cell, animate: !game.isReviewing),
-                      if (!game.isReviewing && selected != null) ..._selectionOverlay(selected!, cell),
-                    ],
-                  ),
-                ),
-              ),
-              if (game.isReviewing)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      game.reviewInfo,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          ),
-          ),
-              ),
-            ),
+            Expanded(child: Center(child: _boardBox(size))),
           ],
         );
       },
@@ -419,25 +434,24 @@ class _HomePageState extends State<HomePage> {
   Widget reviewControls() {
     final l10n = L10n.instance;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          OutlinedButton.icon(
+          IconButton(
+            tooltip: l10n.t("back"),
             onPressed: game.reviewOffset >= game.history.length - 1 ? null : game.goBack,
             icon: const Icon(Icons.chevron_left),
-            label: Text(l10n.t("back")),
           ),
-          OutlinedButton.icon(
+          IconButton(
+            tooltip: l10n.t("forward"),
             onPressed: game.reviewOffset == 0 ? null : game.goForward,
             icon: const Icon(Icons.chevron_right),
-            label: Text(l10n.t("forward")),
           ),
-          OutlinedButton.icon(
+          IconButton(
+            tooltip: l10n.t("returnGame"),
             onPressed: !game.isReviewing ? null : game.goLive,
             icon: const Icon(Icons.skip_next),
-            label: Text(l10n.t("returnGame")),
           ),
         ],
       ),
@@ -513,7 +527,7 @@ class _HomePageState extends State<HomePage> {
                 DropdownMenuItem(
                   value: o.id,
                   child: Text(
-                    o.localizedLabel(),
+                    o.shortLabel(),
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13),
                   ),
