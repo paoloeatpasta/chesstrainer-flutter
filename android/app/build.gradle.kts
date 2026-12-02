@@ -33,6 +33,9 @@ android {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
+            // Firma con la chiave debug: sufficiente per la distribuzione diretta degli APK.
+            // Prima di pubblicare sul Play Store genera una keystore tua:
+            // https://docs.flutter.dev/deployment/android#signing-the-app
             signingConfig = signingConfigs.getByName("debug")
         }
     }

@@ -83,3 +83,25 @@ La repo include un workflow **GitHub Actions** (`.github/workflows/build.yml`) c
 4. compila l'app **macOS** (se un runner è disponibile).
 
 Per scaricare gli eseguibili senza avere un PC Windows: apri la repo → scheda **Actions** → clicca l'ultima esecuzione di *Build & Test* → sezione **Artifacts** in fondo alla pagina → scarica `chesstrainer-windows` o `chesstrainer-android`. L'APK si installa su un telefono Android abilitando "Installa app da origini sconosciute".
+
+## Sicurezza e privacy
+
+**Per chi scarica l'app:**
+
+- **Nessuna comunicazione di rete**: l'app non effettua alcuna richiesta internet e non chiede alcun permesso Android (nemmeno `INTERNET`). Il motore Stockfish gira interamente in locale, dentro l'app
+- **Nessun dato raccolto**: l'unica informazione salvata è la lingua scelta, nel salvataggio locale del dispositivo
+- **Nessun account richiesto**: non ci sono login, pubblicità né tracker
+- L'unico contenuto esterno è il pulsante donazioni, che apre il browser con la pagina Ko-fi: la transazione avviene su ko-fi.com, mai dentro l'app
+
+**Per chi esamina il codice:**
+
+- Nessuna API key, token o segreto nel codice o nella cronologia git (verificato)
+- Il codice è offuscato (`--obfuscate`) nelle build di rilascio per rendere più difficile la decompilazione
+- Il C++ di Stockfish incluso in `packages/stockfish_local` è privo di codice di rete
+- Le build sono riproducibili da chiunque con `flutter build` a partire da questo codice
+
+**Note sul grado di fiducia (per la piena trasparenza):**
+
+- L'`exe` Windows **non è firmato con un certificato di code signing**: al primo avvio Windows SmartScreen può mostrare l'avviso "Proteggi il tuo PC". Il certificato costa ~100-400 €/anno e non è previsto per un progetto gratuito; chiunque può verificare il codice sorgente e ricompilare da solo
+- L'APK Android è firmato con una chiave generata automaticamente dalla CI: sicuro per l'installazione diretta, ma per il Play Store serve una [keystore personale](https://docs.flutter.dev/deployment/android#signing-the-app)
+- Le release sono firmate da GitHub Releases e scaricabili solo via HTTPS
