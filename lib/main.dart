@@ -691,7 +691,10 @@ class _HomePageState extends State<HomePage> {
                 icon: const SizedBox(
                   width: 24,
                   height: 24,
-                  child: Center(child: Text('☕', style: TextStyle(fontSize: 24))),
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: Text('☕'),
+                  ),
                 ),
                 style: circleStyle,
               ),
@@ -764,7 +767,11 @@ class AdvantageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final share = whiteShare(evalCp, materialScore);
-    final outline = Theme.of(context).colorScheme.outline;
+    final darkMode = Theme.of(context).brightness == Brightness.dark;
+    // bordo deciso: scuro sullo sfondo chiaro, chiaro sullo sfondo notturno
+    final outline = darkMode
+        ? Theme.of(context).colorScheme.onSurfaceVariant
+        : Theme.of(context).colorScheme.onSurface;
     final numberColor = Theme.of(context).colorScheme.onSurface;
     return SizedBox(
       height: height,
@@ -791,8 +798,15 @@ class AdvantageBar extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: outline, width: 2),
+                border: Border.all(color: outline, width: 2.5),
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                boxShadow: [
+                  BoxShadow(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(7),
