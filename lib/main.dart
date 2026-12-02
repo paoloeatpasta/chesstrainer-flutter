@@ -477,10 +477,19 @@ class _HomePageState extends State<HomePage> {
         : filtered.first.id;
     final outline = Theme.of(context).colorScheme.outline;
     final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
+    // altezza comune dei 4 controlli: cerca, tendina aperture, Elo, nuova partita
+    const rowHeight = 52.0;
     final selectorBox = BoxDecoration(
       borderRadius: BorderRadius.circular(14),
       color: boxColor,
       border: Border.all(color: outline),
+    );
+    // stile comune dei 3 pulsanti circolari: lingua, tema, caffe'
+    final circleStyle = IconButton.styleFrom(
+      shape: const CircleBorder(),
+      side: BorderSide(color: outline),
+      minimumSize: const Size(56, 56),
+      padding: const EdgeInsets.all(14),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -494,38 +503,42 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 12),
           // 1. cerca apertura o difesa
           Text(l10n.t("openingDefense"), style: Theme.of(context).textTheme.titleSmall),
-          TextField(
-            decoration: InputDecoration(
-              hintText: l10n.t("searchPh"),
-              filled: true,
-              fillColor: boxColor,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: outline),
+          SizedBox(
+            height: rowHeight,
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: l10n.t("searchPh"),
+                filled: true,
+                fillColor: boxColor,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: outline),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: outline),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: outline, width: 2),
+                ),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: outline),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: outline, width: 2),
-              ),
-              isDense: true,
+              onChanged: (q) {
+                setState(() {
+                  openingSearch = q;
+                  final f = filterOpenings(q);
+                  if (f.isNotEmpty && game.selectedOpeningId != f.first.id) {
+                    game.selectedOpeningId = f.first.id;
+                  }
+                });
+              },
             ),
-            onChanged: (q) {
-              setState(() {
-                openingSearch = q;
-                final f = filterOpenings(q);
-                if (f.isNotEmpty && game.selectedOpeningId != f.first.id) {
-                  game.selectedOpeningId = f.first.id;
-                }
-              });
-            },
           ),
           const SizedBox(height: 8),
           // 2. tendina delle aperture
           Container(
+            height: rowHeight,
             decoration: selectorBox,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: DropdownButton<String>(
@@ -557,6 +570,7 @@ class _HomePageState extends State<HomePage> {
           // 3. scelta Elo
           Text(l10n.t("eloOpponent"), style: Theme.of(context).textTheme.titleSmall),
           Container(
+            height: rowHeight,
             decoration: selectorBox,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: DropdownButton<int>(
@@ -575,9 +589,13 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 12),
           // 4. nuova partita
           SizedBox(
+            height: rowHeight,
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: game.newGame,
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
               icon: const Icon(Icons.refresh),
               label: Text(l10n.t("newGame")),
             ),
@@ -640,7 +658,7 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           const SizedBox(height: 12),
-          // Riga impostazioni: lingua, tema giorno/notte e donazioni
+          // Riga impostazioni: lingua, tema giorno/notte e donazioni (dimensioni identiche)
           Row(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
@@ -649,11 +667,7 @@ class _HomePageState extends State<HomePage> {
                 icon: const Icon(Icons.translate),
                 initialValue: l10n.lang,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                style: IconButton.styleFrom(
-                  shape: const CircleBorder(),
-                  side: BorderSide(color: outline),
-                  padding: const EdgeInsets.all(14),
-                ),
+                style: circleStyle,
                 onSelected: (l) => l10n.setLang(l),
                 itemBuilder: (_) => [
                   for (final l in AppLanguage.values)
@@ -668,22 +682,18 @@ class _HomePageState extends State<HomePage> {
                 tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
                 onPressed: AppTheme.instance.toggle,
                 icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
-                style: IconButton.styleFrom(
-                  shape: const CircleBorder(),
-                  side: BorderSide(color: outline),
-                  padding: const EdgeInsets.all(14),
-                ),
+                style: circleStyle,
               ),
               const SizedBox(width: 8),
               IconButton(
                 tooltip: donateLabel(l10n.lang.name),
                 onPressed: () => openDonatePage(),
-                icon: const Text('☕', style: TextStyle(fontSize: 22)),
-                style: IconButton.styleFrom(
-                  shape: const CircleBorder(),
-                  side: BorderSide(color: outline),
-                  padding: const EdgeInsets.all(14),
+                icon: const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Center(child: Text('☕', style: TextStyle(fontSize: 24))),
                 ),
+                style: circleStyle,
               ),
             ],
           ),
