@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'src/board.dart';
 import 'src/donate.dart';
@@ -623,26 +624,11 @@ class _HomePageState extends State<HomePage> {
       spacing: 0,
       children: [
         for (final p in sorted)
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Text(
-                filledGlyph(p),
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: colorOf(p) == kWhite ? Colors.black : Colors.white,
-                ),
-              ),
-              Text(
-                filledGlyph(p),
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                  color: colorOf(p) == kWhite ? Colors.white : Colors.black,
-                ),
-              ),
-            ],
+          SvgPicture.asset(
+            pieceAsset(p),
+            width: 20,
+            height: 20,
+            fit: BoxFit.contain,
           ),
       ],
     );
@@ -780,6 +766,13 @@ class EndGameBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Percorso del SVG del pezzo (set Cburnett, come Lichess).
+String pieceAsset(int p) {
+  const names = ['', 'P', 'N', 'B', 'R', 'Q', 'K'];
+  final color = colorOf(p) == kWhite ? 'w' : 'b';
+  return 'assets/pieces/$color${names[typeOf(p)]}.svg';
 }
 
 /// Colori della scacchiera (come la versione macOS originale).

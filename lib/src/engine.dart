@@ -5,7 +5,8 @@
 /// - web (Web Worker + Stockfish WASM): browser
 import 'engine_native.dart' if (dart.library.js_interop) 'engine_web.dart' as impl;
 
-/// Parser condiviso delle righe UCI "info ... score ...".
+// Parser condiviso delle righe UCI "info ... score ...".
+
 class UciScoreParser {
   /// Centesimi di pedone, relativa a chi muove.
   static int? parse(String line) {

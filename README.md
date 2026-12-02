@@ -86,6 +86,10 @@ La forza del motore è regolata via le opzioni UCI di Stockfish (`UCI_Elo`, `Ski
 
 L'interfaccia comune è `lib/src/engine.dart`, con selezione automatica del backend a compile-time.
 
+## Grafica dei pezzi
+
+I pezzi sono il set vettoriale **Cburnett** di C. M. L. Burnett (lo stesso usato da Lichess), incluso in `assets/pieces/` e distribuito con licenza CC-BY-SA 3.0. Restano nitidi a ogni dimensione su tutte le piattaforme.
+
 ## Licenza
 
 Il progetto è distribuito con licenza **GPL-3.0** (vedi `LICENSE`): il motore Stockfish integrato è GPL-3.0, quindi l'app che lo incorpora deve essere distribuita con la stessa licenza. Il codice resta gratuito e open source.
