@@ -38,7 +38,7 @@ class GameModel extends ChangeNotifier {
 
   static const eloOptions = [700, 800, 900, 1000, 1100, 1200, 1300, 1320, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 3000, 3190];
 
-  final Engine engine = Engine();
+  final Engine engine = createEngineImpl();
   List<String> _moveSANs = [];
   List<String> _lineMoves = [];
   int _lineIndex = 0;

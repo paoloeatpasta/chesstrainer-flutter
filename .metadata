@@ -27,6 +27,9 @@ migration:
     - platform: windows
       create_revision: a5c8bc8159afdd28648b6cab3a408659934749da
       base_revision: a5c8bc8159afdd28648b6cab3a408659934749da
+    - platform: web
+      create_revision: a5c8bc8159afdd28648b6cab3a408659934749da
+      base_revision: a5c8bc8159afdd28648b6cab3a408659934749da
 
   # User provided section
 

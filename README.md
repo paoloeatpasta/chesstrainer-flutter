@@ -1,6 +1,6 @@
 # Chess Trainer (Flutter)
 
-Porting multi-piattaforma di **ChessTrainer**, l'allenatore di scacchi scritto in origine in Swift/SwiftUI per macOS. Grazie a Flutter la stessa codebase gira su **Windows**, **Android** e **macOS** (e anche Linux desktop).
+Porting multi-piattaforma di **ChessTrainer**, l'allenatore di scacchi scritto in origine in Swift/SwiftUI per macOS. Grazie a Flutter la stessa codebase gira su **Windows**, **Android**, **macOS**, **Linux** e nel **browser** (web app).
 
 L'app è gratuita e lo resterà; in futuro è prevista la possibilità di lasciare una donazione per chi lo desidera.
 
@@ -15,6 +15,14 @@ L'app è gratuita e lo resterà; in futuro è prevista la possibilità di lascia
 - **9 lingue** con selettore a bandierine: 🇬🇧 🇮🇹 🇪🇸 🇫🇷 🇵🇹 🇷🇺 🇨🇳 🇸🇦 🇮🇳
 - Layout responsivo: pannello laterale su desktop, verticale su telefono
 - **Pulsante donazioni** ☕: apre la pagina Ko-fi dello sviluppatore (configurabile in `lib/src/donate.dart`) — l'app resta gratis
+
+## Web app (GitHub Pages)
+
+L'app è anche una web app: la CI la compila e la pubblica automaticamente su GitHub Pages a ogni push su `main`, all'indirizzo `https://paoloeatpasta.github.io/chesstrainer-flutter/`.
+
+- Su web il motore Stockfish gira tramite **WebAssembly in un Web Worker** (build lite di [stockfish.js](https://github.com/nmrugg/stockfish.js), ~1,8 MB, inclusa in `web/stockfish/`)
+- Requisito: nella repo, *Settings → Pages → Source* deve essere impostato su **GitHub Actions**
+- Per provarla in locale: `flutter run -d chrome`
 
 ## Requisiti
 
@@ -71,7 +79,16 @@ I file `*_data.dart` sono generati a partire dalle tabelle della versione Swift 
 
 ## Come funziona il motore
 
-La forza del motore è regolata via le opzioni UCI di Stockfish (`UCI_Elo`, `Skill Level`, `UCI_LimitStrength`): sotto Elo 1320 il pacchetto usa la combinazione minima consentita più un `Skill Level` proporzionale. Su tutte le piattaforme Stockfish gira in-process tramite FFI (package [`stockfish`](https://pub.dev/packages/stockfish)), senza file binari esterni da installare.
+La forza del motore è regolata via le opzioni UCI di Stockfish (`UCI_Elo`, `Skill Level`, `UCI_LimitStrength`): sotto Elo 1320 il pacchetto usa la combinazione minima consentita più un `Skill Level` proporzionale.
+
+- **Android, Windows, macOS, Linux**: Stockfish gira in-process tramite FFI (package [`stockfish`](https://pub.dev/packages/stockfish)), senza file binari esterni da installare
+- **Web**: Stockfish 19 lite in WASM dentro un Web Worker (`lib/src/engine_web.dart`)
+
+L'interfaccia comune è `lib/src/engine.dart`, con selezione automatica del backend a compile-time.
+
+## Licenza
+
+Il progetto è distribuito con licenza **GPL-3.0** (vedi `LICENSE`): il motore Stockfish integrato è GPL-3.0, quindi l'app che lo incorpora deve essere distribuita con la stessa licenza. Il codice resta gratuito e open source.
 
 ## Verificare senza un PC Windows
 
