@@ -39,6 +39,7 @@ class GameModel extends ChangeNotifier {
   static const eloOptions = [700, 800, 900, 1000, 1100, 1200, 1300, 1320, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 3000, 3190];
 
   final Engine engine = createEngineImpl();
+  final List<Timer> _timers = [];
   List<String> _moveSANs = [];
   List<String> _lineMoves = [];
   int _lineIndex = 0;
@@ -145,6 +146,10 @@ class GameModel extends ChangeNotifier {
   }
 
   void stopEngine() {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    _timers.clear();
     engine.quit();
   }
 
@@ -284,7 +289,7 @@ class GameModel extends ChangeNotifier {
     thinking = true;
     notifyListeners();
     // 1 secondo di pausa dopo la mossa dell'utente, poi il motore risponde
-    Timer(const Duration(seconds: 1), _engineTurn);
+    _timers.add(Timer(const Duration(seconds: 1), _engineTurn));
   }
 
   Future<void> _engineTurn() async {
@@ -328,10 +333,10 @@ class GameModel extends ChangeNotifier {
     _evaluateEnd();
     notifyListeners();
     // 1 secondo di pausa dopo la mossa del motore prima di riabilitare i clic
-    Timer(const Duration(seconds: 1), () {
+    _timers.add(Timer(const Duration(seconds: 1), () {
       thinking = false;
       notifyListeners();
-    });
+    }));
   }
 
   void _evaluateEnd() {
