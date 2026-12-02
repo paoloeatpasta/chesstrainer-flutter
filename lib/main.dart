@@ -197,7 +197,8 @@ class _HomePageState extends State<HomePage> {
   Widget boardSection({double? maxSide}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        var size = constraints.maxWidth;
+        // larghezza della barra vantaggio + spazio (16 + 8)
+        var size = constraints.maxWidth - 24;
         if (maxSide != null && maxSide < size) size = maxSide;
         if (size <= 0) return const SizedBox.shrink();
         final cell = size / 8;
@@ -211,11 +212,17 @@ class _HomePageState extends State<HomePage> {
                   if (shown.sq[sq] != 0) PieceUI(id: sq, sq: sq, piece: shown.sq[sq]),
               ]
             : game.pieceViews;
-        return Center(
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: ClipRRect(
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AdvantageBar(score: game.materialScore, height: size),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Center(
+              child: SizedBox(
+              width: size,
+              height: size,
+              child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: Stack(
               children: [
@@ -267,6 +274,9 @@ class _HomePageState extends State<HomePage> {
           ),
           ),
           ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -497,11 +507,18 @@ class _HomePageState extends State<HomePage> {
           DropdownButton<String>(
             value: currentOpeningId,
             isExpanded: true,
+            menuMaxHeight: 340,
+            borderRadius: BorderRadius.circular(12),
+            style: const TextStyle(fontSize: 13, color: Colors.black87),
             items: [
               for (final o in filtered)
                 DropdownMenuItem(
                   value: o.id,
-                  child: Text(o.localizedLabel(), overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    o.localizedLabel(),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 ),
             ],
             onChanged: (id) => setState(() => game.selectedOpeningId = id ?? game.selectedOpeningId),
@@ -626,6 +643,62 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Barra verticale del vantaggio materiale (stile chess.com):
+/// bianco in basso, nero in alto; il confine si sposta con il materiale.
+class AdvantageBar extends StatelessWidget {
+  final int score; // positivo = Bianco in vantaggio
+  final double height;
+  const AdvantageBar({super.key, required this.score, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = (0.5 + score / 20).clamp(0.05, 0.95);
+    final label = score > 0 ? '+$score' : (score < 0 ? '$score' : '');
+    return SizedBox(
+      width: 16,
+      height: height,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.black26, width: 1),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Stack(
+            children: [
+              Positioned.fill(child: Container(color: Colors.black87)),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: AnimatedContainer(
+                  key: const Key('advbar-white'),
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  height: height * fraction,
+                  color: Colors.white,
+                  child: score != 0
+                      ? Center(
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                              color: score > 0 ? Colors.black87 : Colors.white,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
