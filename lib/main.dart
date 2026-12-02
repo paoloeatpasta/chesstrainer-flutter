@@ -1,3 +1,4 @@
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'src/donate.dart';
 import 'src/game_model.dart';
 import 'src/i18n.dart';
 import 'src/openings.dart';
+import 'src/piece_images.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -377,31 +379,22 @@ class _HomePageState extends State<HomePage> {
 
   Widget _pieceWidget(PieceUI pv, double cell, {required bool animate}) {
     final (col, row) = screenCell(pv.sq);
-    final isWhite = colorOf(pv.piece) == kWhite;
+    final svgData = PieceImages.svg(pv.piece);
     final child = IgnorePointer(
       child: SizedBox(
         width: cell,
         height: cell,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
-              filledGlyph(pv.piece),
-              style: TextStyle(
-                fontSize: cell * 0.96,
-                fontWeight: FontWeight.w900,
-                color: isWhite ? Colors.black : Colors.white,
-              ),
-            ),
-            Text(
-              filledGlyph(pv.piece),
-              style: TextStyle(
-                fontSize: cell * 0.88,
-                fontWeight: FontWeight.w900,
-                color: isWhite ? Colors.white : Colors.black,
-              ),
-            ),
-          ],
+        child: Padding(
+          padding: EdgeInsets.all(cell * 0.05),
+          child: svgData != null
+              ? SvgPicture.string(
+                  svgData,
+                  width: cell * 0.9,
+                  height: cell * 0.9,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => _glyphFallback(pv.piece, cell),
+                )
+              : _glyphFallback(pv.piece, cell),
         ),
       ),
     );
@@ -632,12 +625,19 @@ class _HomePageState extends State<HomePage> {
       spacing: 0,
       children: [
         for (final p in sorted)
-          SvgPicture.asset(
-            pieceAsset(p),
-            width: 20,
-            height: 20,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _glyphFallback(p, 22),
+          Builder(
+            builder: (_) {
+              final svgData = PieceImages.svg(p);
+              return svgData != null
+                  ? SvgPicture.string(
+                      svgData,
+                      width: 20,
+                      height: 20,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => _glyphFallback(p, 22),
+                    )
+                  : _glyphFallback(p, 22);
+            },
           ),
       ],
     );

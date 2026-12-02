@@ -6,6 +6,7 @@ import 'board.dart';
 import 'engine.dart';
 import 'i18n.dart';
 import 'openings.dart';
+import 'piece_images.dart';
 
 class PieceUI {
   final int id;
@@ -49,8 +50,14 @@ class GameModel extends ChangeNotifier {
 
   GameModel() {
     message = L10n.instance.t("hint");
+    unawaited(_loadPieces());
     unawaited(_startEngine());
     L10n.instance.addListener(_onLanguageChanged);
+  }
+
+  Future<void> _loadPieces() async {
+    await PieceImages.ensureLoaded();
+    notifyListeners();
   }
 
   Future<void> _startEngine() async {
