@@ -527,9 +527,10 @@ class _HomePageState extends State<HomePage> {
                 DropdownMenuItem(
                   value: o.id,
                   child: Text(
-                    o.shortLabel(),
+                    o.localizedLabel(),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 12.5),
                   ),
                 ),
             ],
