@@ -173,8 +173,8 @@ class _HomePageState extends State<HomePage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 const panelWidth = 360.0;
-                // spazio per barra (18+8), gap pannello (24), pannello, controlli (64)
-                var size = constraints.maxWidth - panelWidth - 50;
+                // spazio per barra (24+8), gap pannello (24), pannello
+                var size = constraints.maxWidth - panelWidth - 56;
                 // spazio per controlli revisione (~64) e padding verticale (32)
                 final availH = constraints.maxHeight - 96;
                 if (availH < size) size = availH;
@@ -287,7 +287,7 @@ class _HomePageState extends State<HomePage> {
   Widget boardSection({double? maxSide}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        var size = constraints.maxWidth - 26;
+        var size = constraints.maxWidth - 32;
         if (maxSide != null && maxSide < size) size = maxSide;
         if (size <= 0) return const SizedBox.shrink();
         return Row(
@@ -658,8 +658,9 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// Barra verticale del vantaggio (stile chess.com): bianco in basso, nero in alto.
-/// Basata sulla valutazione del motore; ripiego sul materiale se il motore non risponde.
+/// Barra verticale del vantaggio (stile chess.com): bianco in basso, nero in alto,
+/// con il valore del vantaggio scritto sopra la barra. Basata sulla valutazione
+/// del motore; ripiega sul materiale se il motore non risponde.
 class AdvantageBar extends StatelessWidget {
   final int? evalCp; // centesimi di pedone dal punto di vista del Bianco; null = n/d
   final int materialScore; // ripiego quando il motore non ha valutato
@@ -676,81 +677,76 @@ class AdvantageBar extends StatelessWidget {
     return prob.clamp(0.03, 0.97);
   }
 
-
+  String get _label {
+    final cp = evalCp;
+    if (cp == null) return '';
+    if (cp >= 10000) return 'M';
+    if (cp <= -10000) return '-M';
+    final pawns = cp / 100.0;
+    return pawns > 0 ? '+${pawns.toStringAsFixed(1)}' : pawns.toStringAsFixed(1);
+  }
 
   @override
   Widget build(BuildContext context) {
     final share = whiteShare(evalCp, materialScore);
-    final cp = evalCp;
-    String label = '';
-    if (cp != null) {
-      if (cp >= 10000) {
-        label = 'M';
-      } else if (cp <= -10000) {
-        label = '-M';
-      } else {
-        final pawns = cp / 100.0;
-        label = pawns > 0 ? '+${pawns.toStringAsFixed(1)}' : pawns.toStringAsFixed(1);
-      }
-    }
     final whiteAdv = share >= 0.5;
-    final labelDy = whiteAdv ? 1.0 - share : -share;
+    final labelColor = whiteAdv ? Colors.black : Colors.white;
+    final textColor = whiteAdv ? Colors.white : Colors.black;
     return SizedBox(
-      width: 18,
+      width: 24,
       height: height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: Colors.black38, width: 1.5),
-          boxShadow: const [
-            BoxShadow(color: Color(0x22000000), blurRadius: 3, offset: Offset(0, 1)),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Stack(
-            children: [
-              Positioned.fill(child: Container(color: const Color(0xFF1E1E1E))),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: AnimatedContainer(
-                  key: const Key('advbar-white'),
-                  duration: const Duration(milliseconds: 450),
-                  curve: Curves.easeOutCubic,
-                  height: height * share,
-                  color: Colors.white,
-                ),
+      child: Column(
+        children: [
+          // valore del vantaggio sopra la barra, orizzontale e ben leggibile
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+            decoration: BoxDecoration(
+              color: labelColor.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Text(
+              _label,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.0,
+                fontWeight: FontWeight.w800,
+                color: textColor,
               ),
-              if (cp != null && cp != 0)
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment(0, labelDy),
-                    child: RotatedBox(
-                      quarterTurns: 3,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
-                        decoration: BoxDecoration(
-                          color: (whiteAdv ? Colors.black : Colors.white).withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 11,
-                            height: 1.0,
-                            fontWeight: FontWeight.w800,
-                            color: whiteAdv ? Colors.white : Colors.black,
-                          ),
-                        ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: Colors.black38, width: 1.5),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x22000000), blurRadius: 3, offset: Offset(0, 1)),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: Container(color: const Color(0xFF1E1E1E))),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: AnimatedContainer(
+                        key: const Key('advbar-white'),
+                        duration: const Duration(milliseconds: 450),
+                        curve: Curves.easeOutCubic,
+                        height: (height - 24) * share,
+                        color: Colors.white,
                       ),
                     ),
-                  ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

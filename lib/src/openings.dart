@@ -16,10 +16,12 @@ class OpeningLine {
     required this.playerSide,
   });
 
-  /// Etichetta corta per il menu a tendina: solo nome + codice ECO.
+  /// Etichetta corta per il menu a tendina: nome + codice ECO + colore.
   String shortLabel() {
-    final nm = L10n.instance.openingName(id, italian: name);
-    return '$nm ($eco)';
+    final l10n = L10n.instance;
+    final nm = l10n.openingName(id, italian: name);
+    final side = l10n.t(playerSide == kWhite ? 'white' : 'black');
+    return '$nm ($eco) · $side';
   }
 
   /// Etichetta localizzata completa, nella lingua corrente dell'app.
