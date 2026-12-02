@@ -594,6 +594,12 @@ class _HomePageState extends State<HomePage> {
               Text(l10n.f("youPlay", [game.colorName(game.playerColor)])),
             ],
           ),
+          const SizedBox(height: 6),
+          // build visibile per diagnostica versione
+          Text(
+            'build ${const String.fromEnvironment('BUILD_ID', defaultValue: 'locale')}',
+            style: TextStyle(fontSize: 10, color: Theme.of(context).hintColor),
+          ),
           const SizedBox(height: 12),
           // Pulsante donazioni: solo icona, apre la pagina Ko-fi nel browser
           Center(
@@ -631,6 +637,7 @@ class _HomePageState extends State<HomePage> {
             width: 20,
             height: 20,
             fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => _glyphFallback(p, 22),
           ),
       ],
     );
@@ -771,6 +778,32 @@ class EndGameBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ripiego con i glifi Unicode se il SVG non carica (mai caselle vuote).
+Widget _glyphFallback(int piece, double cell) {
+  final isWhite = colorOf(piece) == kWhite;
+  return Stack(
+    alignment: Alignment.center,
+    children: [
+      Text(
+        filledGlyph(piece),
+        style: TextStyle(
+          fontSize: cell * 0.9,
+          fontWeight: FontWeight.w900,
+          color: isWhite ? Colors.black : Colors.white,
+        ),
+      ),
+      Text(
+        filledGlyph(piece),
+        style: TextStyle(
+          fontSize: cell * 0.82,
+          fontWeight: FontWeight.w900,
+          color: isWhite ? Colors.white : Colors.black,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Percorso del SVG del pezzo (set Cburnett, come Lichess).
