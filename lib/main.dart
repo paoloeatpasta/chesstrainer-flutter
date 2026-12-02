@@ -169,11 +169,17 @@ class _HomePageState extends State<HomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    children: [
-                      boardSection(),
-                      reviewControls(),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      // spazio per i controlli di revisione sotto la scacchiera
+                      final side = constraints.maxHeight - 64;
+                      return Column(
+                        children: [
+                          boardSection(maxSide: side),
+                          reviewControls(),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 SizedBox(
@@ -188,10 +194,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget boardSection() {
+  Widget boardSection({double? maxSide}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = constraints.maxWidth;
+        var size = constraints.maxWidth;
+        if (maxSide != null && maxSide < size) size = maxSide;
+        if (size <= 0) return const SizedBox.shrink();
         final cell = size / 8;
         final shown = game.displayedBoard;
         final inCheckSq = !game.isReviewing && game.board.inCheck(game.board.turn)
@@ -203,9 +211,11 @@ class _HomePageState extends State<HomePage> {
                   if (shown.sq[sq] != 0) PieceUI(id: sq, sq: sq, piece: shown.sq[sq]),
               ]
             : game.pieceViews;
-        return AspectRatio(
-          aspectRatio: 1,
-          child: ClipRRect(
+        return Center(
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: Stack(
               children: [
@@ -254,6 +264,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
             ],
+          ),
           ),
           ),
         );
