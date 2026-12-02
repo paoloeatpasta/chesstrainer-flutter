@@ -4,12 +4,28 @@ import 'package:stockfish/stockfish.dart';
 
 import 'engine.dart';
 
+/// Parser condiviso delle righe UCI "info ... score ...".
+class UciScoreParser {
+  /// Centesimi di pedone, relativa a chi muove.
+  static int? parse(String line) {
+    final m = RegExp(r'score cp (-?[0-9]+)').firstMatch(line);
+    if (m != null) return int.parse(m.group(1)!);
+    final mm = RegExp(r'score mate (-?[0-9]+)').firstMatch(line);
+    if (mm != null) {
+      final n = int.parse(mm.group(1)!);
+      return n >= 0 ? 10000 - n : -10000 - n;
+    }
+    return null;
+  }
+}
+
 /// Wrapper UCI di Stockfish basato sul package `stockfish`, che fornisce
 /// binari nativi per Android, Windows, macOS e Linux.
 class NativeEngine implements Engine {
   Stockfish? _sf;
   final List<String> _lines = [];
   final List<Completer<String?>> _bestMoveWaiters = [];
+  int? _lastInfoScore; // centesimi di pedone, relativa a chi muove
   bool _started = false;
 
   bool get isRunning => _started;
@@ -29,7 +45,9 @@ class NativeEngine implements Engine {
         }
         return;
       }
-      if (line.contains('uciok') || line.contains('readyok')) {
+      if (line.startsWith('info') && line.contains(' score ')) {
+        _lastInfoScore = UciScoreParser.parse(line);
+      } else if (line.contains('uciok') || line.contains('readyok')) {
         _lines.add(line);
       }
     });
@@ -100,6 +118,26 @@ class NativeEngine implements Engine {
       Duration(milliseconds: movetimeMs + 20000),
       onTimeout: () => null,
     );
+  }
+
+  /// Valutazione in centesimi di pedone dal punto di vista del Bianco.
+  @override
+  Future<int?> evalScore({required String fen, int depth = 10}) async {
+    final sf = _sf;
+    if (sf == null || sf.state.value != StockfishState.ready) return null;
+    _lastInfoScore = null;
+    while (_bestMoveWaiters.isNotEmpty) {
+      _bestMoveWaiters.removeAt(0).complete(null);
+    }
+    final waiter = Completer<String?>();
+    _bestMoveWaiters.add(waiter);
+    send('position fen $fen');
+    send('go depth $depth');
+    await waiter.future.timeout(const Duration(seconds: 12), onTimeout: () => null);
+    final score = _lastInfoScore;
+    if (score == null) return null;
+    final whiteToMove = !fen.contains(' b ');
+    return whiteToMove ? score : -score;
   }
 
   @override

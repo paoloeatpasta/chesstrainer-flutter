@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'src/board.dart';
@@ -197,8 +199,8 @@ class _HomePageState extends State<HomePage> {
   Widget boardSection({double? maxSide}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // larghezza della barra vantaggio + spazio (16 + 8)
-        var size = constraints.maxWidth - 24;
+        // larghezza della barra vantaggio + spazio (18 + 8)
+        var size = constraints.maxWidth - 26;
         if (maxSide != null && maxSide < size) size = maxSide;
         if (size <= 0) return const SizedBox.shrink();
         final cell = size / 8;
@@ -215,7 +217,7 @@ class _HomePageState extends State<HomePage> {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AdvantageBar(score: game.materialScore, height: size),
+            AdvantageBar(evalCp: game.evalCp, materialScore: game.materialScore, height: size),
             const SizedBox(width: 8),
             Expanded(
               child: Center(
@@ -647,54 +649,93 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// Barra verticale del vantaggio materiale (stile chess.com):
-/// bianco in basso, nero in alto; il confine si sposta con il materiale.
+/// Barra verticale del vantaggio (stile chess.com): bianco in basso, nero in alto.
+/// Basata sulla valutazione del motore; ripiego sul materiale se il motore non risponde.
 class AdvantageBar extends StatelessWidget {
-  final int score; // positivo = Bianco in vantaggio
+  final int? evalCp; // centesimi di pedone dal punto di vista del Bianco; null = n/d
+  final int materialScore; // ripiego quando il motore non ha valutato
   final double height;
-  const AdvantageBar({super.key, required this.score, required this.height});
+  const AdvantageBar({super.key, required this.evalCp, required this.materialScore, required this.height});
+
+  /// Frazione della barra occupata dal Bianco (probabilita' di vittoria).
+  static double whiteShare(int? evalCp, int materialScore) {
+    final cp = evalCp;
+    if (cp == null) return (0.5 + materialScore / 20).clamp(0.05, 0.95);
+    if (cp >= 10000) return 1.0;
+    if (cp <= -10000) return 0.0;
+    final prob = 1.0 / (1.0 + math.exp(-0.00368208 * cp));
+    return prob.clamp(0.03, 0.97);
+  }
+
+
 
   @override
   Widget build(BuildContext context) {
-    final fraction = (0.5 + score / 20).clamp(0.05, 0.95);
-    final label = score > 0 ? '+$score' : (score < 0 ? '$score' : '');
+    final share = whiteShare(evalCp, materialScore);
+    final cp = evalCp;
+    String label = '';
+    if (cp != null) {
+      if (cp >= 10000) {
+        label = 'M';
+      } else if (cp <= -10000) {
+        label = '-M';
+      } else {
+        final pawns = cp / 100.0;
+        label = pawns > 0 ? '+${pawns.toStringAsFixed(1)}' : pawns.toStringAsFixed(1);
+      }
+    }
+    final whiteAdv = share >= 0.5;
+    final labelDy = whiteAdv ? 1.0 - share : -share;
     return SizedBox(
-      width: 16,
+      width: 18,
       height: height,
-      child: Container(
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.black26, width: 1),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: Colors.black38, width: 1.5),
+          boxShadow: const [
+            BoxShadow(color: Color(0x22000000), blurRadius: 3, offset: Offset(0, 1)),
+          ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Stack(
             children: [
-              Positioned.fill(child: Container(color: Colors.black87)),
+              Positioned.fill(child: Container(color: const Color(0xFF1E1E1E))),
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 child: AnimatedContainer(
                   key: const Key('advbar-white'),
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOut,
-                  height: height * fraction,
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutCubic,
+                  height: height * share,
                   color: Colors.white,
-                  child: score != 0
-                      ? Center(
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: score > 0 ? Colors.black87 : Colors.white,
-                            ),
-                          ),
-                        )
-                      : null,
                 ),
               ),
+              if (cp != null && cp != 0)
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment(0, labelDy),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: (whiteAdv ? Colors.black : Colors.white).withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 10,
+                          height: 1.0,
+                          fontWeight: FontWeight.w800,
+                          color: whiteAdv ? Colors.white : Colors.black,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

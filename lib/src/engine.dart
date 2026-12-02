@@ -11,6 +11,10 @@ abstract class Engine {
   void setElo(int elo);
   void setStrength({required int elo});
   Future<String?> bestMove({required String fen, int movetimeMs = 400});
+
+  /// Valutazione della posizione in centesimi di pedone, dal punto di vista
+  /// del BIANCO. null se il motore non e' disponibile.
+  Future<int?> evalScore({required String fen, int depth = 10});
   void quit();
 }
 

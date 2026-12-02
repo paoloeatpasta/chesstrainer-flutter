@@ -7,12 +7,14 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 import 'engine.dart';
+import 'engine_native.dart' show UciScoreParser;
 
 /// Stockfish WASM in un Web Worker (file serviti da web/stockfish/).
 class WebEngine implements Engine {
   web.Worker? _worker;
   final List<String> _lines = [];
   final List<Completer<String?>> _bestMoveWaiters = [];
+  int? _lastInfoScore; // centesimi di pedone, relativa a chi muove
   bool _started = false;
 
   @override
@@ -34,7 +36,9 @@ class WebEngine implements Engine {
         }
         return;
       }
-      if (line.contains('uciok') || line.contains('readyok')) {
+      if (line.startsWith('info') && line.contains(' score ')) {
+        _lastInfoScore = UciScoreParser.parse(line);
+      } else if (line.contains('uciok') || line.contains('readyok')) {
         _lines.add(line);
       }
     }).toJS;
@@ -98,6 +102,25 @@ class WebEngine implements Engine {
       Duration(milliseconds: movetimeMs + 20000),
       onTimeout: () => null,
     );
+  }
+
+  /// Valutazione in centesimi di pedone dal punto di vista del Bianco.
+  @override
+  Future<int?> evalScore({required String fen, int depth = 10}) async {
+    if (!_started) return null;
+    _lastInfoScore = null;
+    while (_bestMoveWaiters.isNotEmpty) {
+      _bestMoveWaiters.removeAt(0).complete(null);
+    }
+    final waiter = Completer<String?>();
+    _bestMoveWaiters.add(waiter);
+    send('position fen $fen');
+    send('go depth $depth');
+    await waiter.future.timeout(const Duration(seconds: 12), onTimeout: () => null);
+    final score = _lastInfoScore;
+    if (score == null) return null;
+    final whiteToMove = !fen.contains(' b ');
+    return whiteToMove ? score : -score;
   }
 
   @override

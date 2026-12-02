@@ -35,6 +35,9 @@ class GameModel extends ChangeNotifier {
   int _nextPieceId = 1;
   /// true = scacchiera girata (si gioca col Nero, nero in basso)
   bool boardFlipped = false;
+  /// Valutazione del motore (centesimi di pedone, positivo = Bianco meglio).
+  /// null = motore non pronto: la barra usa il vantaggio materiale come ripiego.
+  int? evalCp;
 
   static const eloOptions = [700, 800, 900, 1000, 1100, 1200, 1300, 1320, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 3000, 3190];
 
@@ -227,6 +230,7 @@ class GameModel extends ChangeNotifier {
     board = Board.initial();
     moves = [];
     _moveSANs = [];
+    evalCp = null;
     history = [board.clone()];
     reviewOffset = 0;
     initPieces();
@@ -248,6 +252,20 @@ class GameModel extends ChangeNotifier {
       thinking = true;
       notifyListeners();
       _engineTurn();
+    } else {
+      _runEval();
+    }
+  }
+
+  /// Chiede al motore la valutazione della posizione corrente e aggiorna
+  /// la barra del vantaggio. Eseguita solo quando il motore e' inattivo.
+  Future<void> _runEval() async {
+    if (thinking || gameOver != null) return;
+    final fen = board.fen();
+    final cp = await engine.evalScore(fen: fen, depth: 10);
+    if (cp != null) {
+      evalCp = cp;
+      notifyListeners();
     }
   }
 
@@ -332,10 +350,12 @@ class GameModel extends ChangeNotifier {
     _refreshHistory();
     _evaluateEnd();
     notifyListeners();
-    // 1 secondo di pausa dopo la mossa del motore prima di riabilitare i clic
+    // 1 secondo di pausa dopo la mossa del motore prima di riabilitare i clic,
+    // poi aggiorna la barra del vantaggio con la valutazione del motore
     _timers.add(Timer(const Duration(seconds: 1), () {
       thinking = false;
       notifyListeners();
+      _runEval();
     }));
   }
 
@@ -345,6 +365,7 @@ class GameModel extends ChangeNotifier {
     switch (r) {
       case Checkmate(:final winner):
         gameOver = winner == playerColor ? l10n.t("mateWin") : l10n.t("mateLose");
+        evalCp = winner == kWhite ? 10000 : -10000;
       case Stalemate():
         gameOver = l10n.t("stalemate");
       case FiftyMoveDraw():
