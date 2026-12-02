@@ -475,6 +475,13 @@ class _HomePageState extends State<HomePage> {
     final currentOpeningId = filtered.any((o) => o.id == game.selectedOpeningId)
         ? game.selectedOpeningId
         : filtered.first.id;
+    final outline = Theme.of(context).colorScheme.outline;
+    final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final selectorBox = BoxDecoration(
+      borderRadius: BorderRadius.circular(14),
+      color: boxColor,
+      border: Border.all(color: outline),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
@@ -484,23 +491,26 @@ class _HomePageState extends State<HomePage> {
             'Chess Trainer',
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
-          Text(l10n.t("eloOpponent"), style: Theme.of(context).textTheme.titleSmall),
-          DropdownButton<int>(
-            value: game.selectedElo,
-            isExpanded: true,
-            borderRadius: BorderRadius.circular(12),
-            items: [
-              for (final e in GameModel.eloOptions) DropdownMenuItem(value: e, child: Text("$e")),
-            ],
-            onChanged: (e) => setState(() => game.selectedElo = e ?? game.selectedElo),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          // 1. cerca apertura o difesa
           Text(l10n.t("openingDefense"), style: Theme.of(context).textTheme.titleSmall),
           TextField(
             decoration: InputDecoration(
               hintText: l10n.t("searchPh"),
-              border: const OutlineInputBorder(),
+              filled: true,
+              fillColor: boxColor,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: outline),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: outline),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: outline, width: 2),
+              ),
               isDense: true,
             ),
             onChanged: (q) {
@@ -514,27 +524,56 @@ class _HomePageState extends State<HomePage> {
             },
           ),
           const SizedBox(height: 8),
-          DropdownButton<String>(
-            value: currentOpeningId,
-            isExpanded: true,
-            menuMaxHeight: 340,
-            borderRadius: BorderRadius.circular(12),
-            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
-            items: [
-              for (final o in filtered)
-                DropdownMenuItem(
-                  value: o.id,
-                  child: Text(
-                    o.localizedLabel(),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface),
+          // 2. tendina delle aperture
+          Container(
+            decoration: selectorBox,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: DropdownButton<String>(
+              value: currentOpeningId,
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              menuMaxHeight: 340,
+              borderRadius: BorderRadius.circular(14),
+              style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface),
+              items: [
+                for (final o in filtered)
+                  DropdownMenuItem(
+                    value: o.id,
+                    child: Text(
+                      o.localizedLabel(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
                   ),
-                ),
-            ],
-            onChanged: (id) => setState(() => game.selectedOpeningId = id ?? game.selectedOpeningId),
+              ],
+              onChanged: (id) => setState(() => game.selectedOpeningId = id ?? game.selectedOpeningId),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // 3. scelta Elo
+          Text(l10n.t("eloOpponent"), style: Theme.of(context).textTheme.titleSmall),
+          Container(
+            decoration: selectorBox,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: DropdownButton<int>(
+              value: game.selectedElo,
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              borderRadius: BorderRadius.circular(14),
+              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
+              items: [
+                for (final e in GameModel.eloOptions)
+                  DropdownMenuItem(value: e, child: Text("$e")),
+              ],
+              onChanged: (e) => setState(() => game.selectedElo = e ?? game.selectedElo),
+            ),
           ),
           const SizedBox(height: 12),
+          // 4. nuova partita
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -612,7 +651,7 @@ class _HomePageState extends State<HomePage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 style: IconButton.styleFrom(
                   shape: const CircleBorder(),
-                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                  side: BorderSide(color: outline),
                   padding: const EdgeInsets.all(14),
                 ),
                 onSelected: (l) => l10n.setLang(l),
@@ -631,20 +670,19 @@ class _HomePageState extends State<HomePage> {
                 icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
                 style: IconButton.styleFrom(
                   shape: const CircleBorder(),
-                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                  side: BorderSide(color: outline),
                   padding: const EdgeInsets.all(14),
                 ),
               ),
               const SizedBox(width: 8),
-              Tooltip(
-                message: donateLabel(l10n.lang.name),
-                child: OutlinedButton(
-                  onPressed: () => openDonatePage(),
-                  style: OutlinedButton.styleFrom(
-                    shape: const CircleBorder(),
-                    padding: const EdgeInsets.all(14),
-                  ),
-                  child: const Text('☕', style: TextStyle(fontSize: 22)),
+              IconButton(
+                tooltip: donateLabel(l10n.lang.name),
+                onPressed: () => openDonatePage(),
+                icon: const Text('☕', style: TextStyle(fontSize: 22)),
+                style: IconButton.styleFrom(
+                  shape: const CircleBorder(),
+                  side: BorderSide(color: outline),
+                  padding: const EdgeInsets.all(14),
                 ),
               ),
             ],
