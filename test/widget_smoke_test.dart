@@ -17,7 +17,7 @@ void main() {
     expect(find.byType(PopupMenuButton<AppLanguage>), findsOneWidget);
     expect(find.byIcon(Icons.dark_mode), findsOneWidget);
     expect(find.byType(DropdownButton<String>), findsOneWidget);
-    expect(find.byTooltip('Buy me a coffee ☕'), findsOneWidget);
+    expect(find.byIcon(Icons.coffee), findsOneWidget);
 
     game.stopEngine();
   });

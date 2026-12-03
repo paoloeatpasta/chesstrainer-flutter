@@ -37,6 +37,7 @@ class ChessTrainerApp extends StatelessWidget {
         return MaterialApp(
           title: 'Chess Trainer',
           theme: ThemeData(
+            fontFamily: 'sans-serif',
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF664F38),
               brightness: dark ? Brightness.dark : Brightness.light,
@@ -511,7 +512,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget reviewControls({Axis axis = Axis.horizontal}) {
-    final l10n = L10n.instance;
     final outline = Theme.of(context).colorScheme.outline;
     final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
     final circleStyle = IconButton.styleFrom(
@@ -521,40 +521,44 @@ class _HomePageState extends State<HomePage> {
       minimumSize: const Size(56, 56),
       padding: const EdgeInsets.all(14),
     );
+    final gap = axis == Axis.vertical
+        ? const SizedBox(height: 8)
+        : const SizedBox(width: 8);
+    Widget wrap(Widget child) => DecoratedBox(
+      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: softShadow(context)),
+      child: child,
+    );
     return Padding(
-      padding: axis == Axis.vertical
-          ? const EdgeInsets.symmetric(vertical: 4)
-          : const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Flex(
         direction: axis,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton(
-            tooltip: extraLabel('undo', l10n.lang.name),
+          wrap(IconButton(
             onPressed: game.moves.isEmpty || game.thinking || game.isReviewing
                 ? null
                 : game.undo,
             icon: const Icon(Icons.undo),
             style: circleStyle,
-          ),
-          IconButton(
-            tooltip: l10n.t("back"),
+          )),
+          gap,
+          wrap(IconButton(
             onPressed: game.reviewOffset >= game.history.length - 1 ? null : game.goBack,
             icon: const Icon(Icons.chevron_left),
             style: circleStyle,
-          ),
-          IconButton(
-            tooltip: l10n.t("forward"),
+          )),
+          gap,
+          wrap(IconButton(
             onPressed: game.reviewOffset == 0 ? null : game.goForward,
             icon: const Icon(Icons.chevron_right),
             style: circleStyle,
-          ),
-          IconButton(
-            tooltip: l10n.t("returnGame"),
+          )),
+          gap,
+          wrap(IconButton(
             onPressed: !game.isReviewing ? null : game.goLive,
             icon: const Icon(Icons.skip_next),
             style: circleStyle,
-          ),
+          )),
         ],
       ),
     );
@@ -605,7 +609,6 @@ class _HomePageState extends State<HomePage> {
               DecoratedBox(
                 decoration: circleShadow,
                 child: PopupMenuButton<AppLanguage>(
-                  tooltip: l10n.t("language"),
                   icon: const Icon(Icons.translate),
                   initialValue: l10n.lang,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -729,14 +732,21 @@ class _HomePageState extends State<HomePage> {
             child: SizedBox(
               height: rowHeight,
               width: double.infinity,
-              child: FilledButton.icon(
+              child: FilledButton(
                 onPressed: game.newGame,
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   side: BorderSide(color: outline),
                 ),
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.t("newGame")),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.refresh),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(l10n.t("newGame"), overflow: TextOverflow.ellipsis)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -814,7 +824,7 @@ class _HomePageState extends State<HomePage> {
                   child: SingleChildScrollView(
                     child: Text(
                       game.moveHistoryText,
-                      style: const TextStyle(fontFamily: 'monospace'),
+                      style: const TextStyle(fontFamily: 'sans-serif'),
                     ),
                   ),
                 ),
@@ -847,21 +857,18 @@ class _HomePageState extends State<HomePage> {
     Widget wrap(Widget child) => DecoratedBox(decoration: circleShadow, child: child);
     final children = <Widget>[
       wrap(IconButton(
-        tooltip: extraLabel('sound', l10n.lang.name),
         onPressed: Sounds.instance.toggle,
         icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
         style: circleStyle(),
       )),
       const SizedBox(height: 8),
       wrap(IconButton(
-        tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
         onPressed: AppTheme.instance.toggle,
         icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
         style: circleStyle(),
       )),
       const SizedBox(height: 8),
       wrap(IconButton(
-        tooltip: donateLabel(l10n.lang.name),
         onPressed: () => openDonatePage(),
         icon: const Icon(Icons.coffee),
         style: circleStyle(),
