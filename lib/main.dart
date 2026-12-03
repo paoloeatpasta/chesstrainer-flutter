@@ -252,6 +252,7 @@ class _HomePageState extends State<HomePage> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Theme.of(context).colorScheme.outline),
           boxShadow: softShadow(context),
         ),
         child: ClipRRect(
@@ -511,6 +512,15 @@ class _HomePageState extends State<HomePage> {
 
   Widget reviewControls({Axis axis = Axis.horizontal}) {
     final l10n = L10n.instance;
+    final outline = Theme.of(context).colorScheme.outline;
+    final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final circleStyle = IconButton.styleFrom(
+      shape: const CircleBorder(),
+      side: BorderSide(color: outline),
+      backgroundColor: boxColor,
+      minimumSize: const Size(56, 56),
+      padding: const EdgeInsets.all(14),
+    );
     return Padding(
       padding: axis == Axis.vertical
           ? const EdgeInsets.symmetric(vertical: 4)
@@ -525,21 +535,25 @@ class _HomePageState extends State<HomePage> {
                 ? null
                 : game.undo,
             icon: const Icon(Icons.undo),
+            style: circleStyle,
           ),
           IconButton(
             tooltip: l10n.t("back"),
             onPressed: game.reviewOffset >= game.history.length - 1 ? null : game.goBack,
             icon: const Icon(Icons.chevron_left),
+            style: circleStyle,
           ),
           IconButton(
             tooltip: l10n.t("forward"),
             onPressed: game.reviewOffset == 0 ? null : game.goForward,
             icon: const Icon(Icons.chevron_right),
+            style: circleStyle,
           ),
           IconButton(
             tooltip: l10n.t("returnGame"),
             onPressed: !game.isReviewing ? null : game.goLive,
             icon: const Icon(Icons.skip_next),
+            style: circleStyle,
           ),
         ],
       ),
@@ -719,6 +733,7 @@ class _HomePageState extends State<HomePage> {
                 onPressed: game.newGame,
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  side: BorderSide(color: outline),
                 ),
                 icon: const Icon(Icons.refresh),
                 label: Text(l10n.t("newGame")),
