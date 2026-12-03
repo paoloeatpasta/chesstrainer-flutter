@@ -863,15 +863,6 @@ class _HomePageState extends State<HomePage> {
     final selected = game.freePlayColor == c;
     final outline = Theme.of(context).colorScheme.outline;
     final label = l10n.t(c == kWhite ? "white" : "black");
-    final dot = Container(
-      width: 14,
-      height: 14,
-      decoration: BoxDecoration(
-        color: c == kWhite ? Colors.white : Colors.black,
-        shape: BoxShape.circle,
-        border: Border.all(color: outline),
-      ),
-    );
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -880,22 +871,22 @@ class _HomePageState extends State<HomePage> {
       ),
       child: SizedBox(
         height: 44,
-        child: selected
-            ? FilledButton.icon(
-                onPressed: null,
-                style: FilledButton.styleFrom(shape: shape),
-                icon: dot,
-                label: Text(label),
-              )
-            : OutlinedButton.icon(
-                onPressed: () => setState(() {
-                      game.freePlayColor = c;
-                      game.newGame();
-                    }),
-                style: OutlinedButton.styleFrom(shape: shape, side: BorderSide(color: outline)),
-                icon: dot,
-                label: Text(label),
-              ),
+        child: FilledButton(
+          onPressed: () => setState(() {
+            game.freePlayColor = c;
+            game.newGame();
+          }),
+          style: FilledButton.styleFrom(
+            shape: shape,
+            backgroundColor: c == kWhite ? Colors.white : Colors.black,
+            foregroundColor: c == kWhite ? Colors.black : Colors.white,
+            side: BorderSide(
+              color: selected ? Theme.of(context).colorScheme.primary : outline,
+              width: selected ? 2.5 : 1,
+            ),
+          ),
+          child: Text(label),
+        ),
       ),
     );
   }
