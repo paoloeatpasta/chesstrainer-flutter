@@ -24,7 +24,7 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter build web --release --base-href /chesstrainer-flutter/ --dart-define=BUILD_ID=${{ github.sha }}
+      - run: flutter build web --release --base-href /opening-assistant/ --dart-define=BUILD_ID=${{ github.sha }}
       # cache busting: il nome del bundle cambia a ogni build,
       # cosi' il browser non serve mai una versione vecchia (nessun service worker)
       - name: Versiona i bundle (cache busting)
