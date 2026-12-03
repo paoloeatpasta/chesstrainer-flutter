@@ -176,7 +176,6 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final narrow = MediaQuery.of(context).size.width < 950;
     return Scaffold(
-      appBar: narrow ? AppBar(title: const Text('Chess Trainer')) : null,
       body: ListenableBuilder(
         listenable: Listenable.merge([game, AppTheme.instance, Sounds.instance]),
         builder: (context, _) {
@@ -186,6 +185,7 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 children: [
                   boardSection(),
+                  const SizedBox(height: 8),
                   reviewControls(),
                   sidePanel(),
                 ],
@@ -816,32 +816,46 @@ class _HomePageState extends State<HomePage> {
           const Divider(height: 24),
           Text(l10n.t("moves"), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Container(
-                  constraints: const BoxConstraints(maxHeight: 180),
-                  child: SingleChildScrollView(
-                    child: Text(
-                      game.moveHistoryText,
-                      style: const TextStyle(fontFamily: 'sans-serif'),
+          if (MediaQuery.of(context).size.width < 950) ...[
+            Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxHeight: 180),
+              child: SingleChildScrollView(
+                child: Text(
+                  game.moveHistoryText,
+                  style: const TextStyle(fontFamily: 'sans-serif'),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _panelIconColumn(l10n, axis: Axis.horizontal),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Container(
+                    constraints: const BoxConstraints(maxHeight: 180),
+                    child: SingleChildScrollView(
+                      child: Text(
+                        game.moveHistoryText,
+                        style: const TextStyle(fontFamily: 'sans-serif'),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              _panelIconColumn(l10n),
-            ],
-          ),
+                const SizedBox(width: 8),
+                _panelIconColumn(l10n),
+              ],
+            ),
         ],
       ),
     );
   }
 
-  /// Colonna di icone accanto alle mosse: tema, caffe' e suoni.
-  /// Restano sempre visibili anche con moltissime mosse.
-  Widget _panelIconColumn(L10n l10n) {
+  /// Icone tema, caffe' e suoni: colonna accanto alle mosse sul desktop,
+  /// riga orizzontale su telefono.
+  Widget _panelIconColumn(L10n l10n, {Axis axis = Axis.vertical}) {
     final outline = Theme.of(context).colorScheme.outline;
     final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
     final circleShadow = BoxDecoration(shape: BoxShape.circle, boxShadow: softShadow(context));
@@ -856,27 +870,36 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.all(14),
     );
     Widget wrap(Widget child) => DecoratedBox(decoration: circleShadow, child: child);
-    final children = <Widget>[
+    final gap = axis == Axis.vertical
+        ? const SizedBox(height: 8)
+        : const SizedBox(width: 8);
+    final buttons = <Widget>[
       wrap(IconButton(
         onPressed: Sounds.instance.toggle,
         icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
         style: circleStyle(),
       )),
-      const SizedBox(height: 8),
       wrap(IconButton(
         onPressed: AppTheme.instance.toggle,
         icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
         style: circleStyle(),
       )),
-      const SizedBox(height: 8),
       wrap(IconButton(
         onPressed: () => openDonatePage(),
         icon: const Icon(Icons.coffee),
         style: circleStyle(),
       )),
     ];
-    return Column(
+    final children = <Widget>[
+      buttons[0],
+      for (var i = 1; i < buttons.length; i++) ...[gap, buttons[i]],
+    ];
+    return Flex(
+      direction: axis,
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: axis == Axis.horizontal
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.start,
       children: children,
     );
   }
