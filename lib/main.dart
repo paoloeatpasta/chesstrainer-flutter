@@ -583,7 +583,7 @@ class _HomePageState extends State<HomePage> {
                   fit: BoxFit.scaleDown,
                   child: const Text(
                     'Chess Trainer',
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -808,14 +808,6 @@ class _HomePageState extends State<HomePage> {
               _panelIconColumn(l10n),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            children: [
-              Text(l10n.f("turn", [game.colorName(game.board.turn)])),
-              Text(l10n.f("youPlay", [game.colorName(game.playerColor)])),
-            ],
-          ),
         ],
       ),
     );
@@ -840,6 +832,13 @@ class _HomePageState extends State<HomePage> {
     Widget wrap(Widget child) => DecoratedBox(decoration: circleShadow, child: child);
     final children = <Widget>[
       wrap(IconButton(
+        tooltip: extraLabel('sound', l10n.lang.name),
+        onPressed: Sounds.instance.toggle,
+        icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
+        style: circleStyle(),
+      )),
+      const SizedBox(height: 8),
+      wrap(IconButton(
         tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
         onPressed: AppTheme.instance.toggle,
         icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
@@ -850,13 +849,6 @@ class _HomePageState extends State<HomePage> {
         tooltip: donateLabel(l10n.lang.name),
         onPressed: () => openDonatePage(),
         icon: const Icon(Icons.coffee),
-        style: circleStyle(),
-      )),
-      const SizedBox(height: 8),
-      wrap(IconButton(
-        tooltip: extraLabel('sound', l10n.lang.name),
-        onPressed: Sounds.instance.toggle,
-        icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
         style: circleStyle(),
       )),
     ];
