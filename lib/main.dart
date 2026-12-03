@@ -196,10 +196,11 @@ class _HomePageState extends State<HomePage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 const panelWidth = 360.0;
-                // colonna numero (30+6) + barra (24) + gap pannello (24), pannello
-                var size = constraints.maxWidth - panelWidth - 84;
-                // spazio per controlli revisione (~64) e padding verticale (32)
-                final availH = constraints.maxHeight - 96;
+                // colonna revisione (~56) + gap (8) + colonna numero (30+6) +
+                // barra (24) + gap pannello (24), pannello
+                var size = constraints.maxWidth - panelWidth - 148;
+                // padding verticale (32)
+                final availH = constraints.maxHeight - 32;
                 if (availH < size) size = availH;
                 if (size < 240) size = 240;
                 return Center(
@@ -207,19 +208,15 @@ class _HomePageState extends State<HomePage> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      reviewControls(axis: Axis.vertical),
+                      const SizedBox(width: 8),
                       AdvantageBar(
                         evalCp: game.evalCp,
                         materialScore: game.materialScore,
                         height: size,
                       ),
                       const SizedBox(width: 8),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _boardBox(size),
-                          SizedBox(width: size, child: reviewControls()),
-                        ],
-                      ),
+                      _boardBox(size),
                       const SizedBox(width: 24),
                       SizedBox(
                         width: panelWidth,
@@ -279,7 +276,13 @@ class _HomePageState extends State<HomePage> {
                     if (!game.isReviewing && inCheckSq != null) _checkOverlay(inCheckSq, cell),
                     if (!game.isReviewing && game.lastMove != null)
                       ..._lastMoveOverlay(game.lastMove!, cell),
-                    for (final pv in pieces) _pieceWidget(pv, cell, animate: !game.isReviewing),
+                    for (final pv in pieces)
+                      _pieceWidget(
+                        pv,
+                        cell,
+                        animate: !game.isReviewing,
+                        rewind: game.animFromFor(pv.sq),
+                      ),
                     if (!game.isReviewing && selected != null) ..._selectionOverlay(selected!, cell),
                   ],
                 ),
@@ -451,8 +454,12 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget _pieceWidget(PieceUI pv, double cell, {required bool animate}) {
-    final (col, row) = screenCell(pv.sq);
+  Widget _pieceWidget(
+    PieceUI pv,
+    double cell, {
+    required bool animate,
+    ({int from, int to})? rewind,
+  }) {
     final svgData = PieceImages.svg(pv.piece);
     final child = IgnorePointer(
       child: SizedBox(
@@ -472,6 +479,18 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    if (rewind != null) {
+      final (fc, fr) = screenCell(rewind.from);
+      final (tc, tr) = screenCell(pv.sq);
+      return _RewindPiece(
+        key: ValueKey("rw${game.animSeq}-${rewind.from}-${rewind.to}"),
+        fromCell: Offset(fc.toDouble(), fr.toDouble()),
+        toCell: Offset(tc.toDouble(), tr.toDouble()),
+        cell: cell,
+        child: child,
+      );
+    }
+    final (col, row) = screenCell(pv.sq);
     if (!animate) {
       return Positioned(
         key: ValueKey("rev${pv.id}"),
@@ -490,11 +509,14 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget reviewControls() {
+  Widget reviewControls({Axis axis = Axis.horizontal}) {
     final l10n = L10n.instance;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+      padding: axis == Axis.vertical
+          ? const EdgeInsets.symmetric(vertical: 4)
+          : const EdgeInsets.symmetric(vertical: 4),
+      child: Flex(
+        direction: axis,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
@@ -623,6 +645,19 @@ class _HomePageState extends State<HomePage> {
               onChanged: (id) => setState(() => game.selectedOpeningId = id ?? game.selectedOpeningId),
             ),
           ),
+          // nella partita libera si puo' scegliere il colore
+          if (game.opening.id == "free") ...[
+            const SizedBox(height: 8),
+            Text(extraLabel('playAs', l10n.lang.name), style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(child: _freeColorButton(kWhite)),
+                const SizedBox(width: 8),
+                Expanded(child: _freeColorButton(kBlack)),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           // 3. scelta Elo
           Text(l10n.t("eloOpponent"), style: Theme.of(context).textTheme.titleSmall),
@@ -804,6 +839,48 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _freeColorButton(int c) {
+    final l10n = L10n.instance;
+    final selected = game.freePlayColor == c;
+    final outline = Theme.of(context).colorScheme.outline;
+    final label = l10n.t(c == kWhite ? "white" : "black");
+    final dot = Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: c == kWhite ? Colors.white : Colors.black,
+        shape: BoxShape.circle,
+        border: Border.all(color: outline),
+      ),
+    );
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: softShadow(context),
+      ),
+      child: SizedBox(
+        height: 44,
+        child: selected
+            ? FilledButton.icon(
+                onPressed: null,
+                style: FilledButton.styleFrom(shape: shape),
+                icon: dot,
+                label: Text(label),
+              )
+            : OutlinedButton.icon(
+                onPressed: () => setState(() {
+                      game.freePlayColor = c;
+                      game.newGame();
+                    }),
+                style: OutlinedButton.styleFrom(shape: shape, side: BorderSide(color: outline)),
+                icon: dot,
+                label: Text(label),
+              ),
+      ),
+    );
+  }
+
   String _theoryLine(L10n l10n) {
     final ply = game.theoryPly;
     if (ply < 0) return extraLabel('theoryLeft', l10n.lang.name);
@@ -966,20 +1043,66 @@ class EndGameBanner extends StatelessWidget {
         );
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        width: double.infinity,
+        height: 52,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: won ? Colors.green.withValues(alpha: 0.9) : Colors.red.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: softShadow(context),
         ),
         child: Text(
           text,
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 18,
+            fontSize: 16,
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pezzo che si riavvolge: nasce sulla casa di partenza e scorre indietro
+/// fino a quella di arrivo (una sola volta, alla creazione).
+class _RewindPiece extends StatefulWidget {
+  final Offset fromCell;
+  final Offset toCell;
+  final double cell;
+  final Widget child;
+  const _RewindPiece({
+    super.key,
+    required this.fromCell,
+    required this.toCell,
+    required this.cell,
+    required this.child,
+  });
+
+  @override
+  State<_RewindPiece> createState() => _RewindPieceState();
+}
+
+class _RewindPieceState extends State<_RewindPiece> {
+  bool _go = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _go = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _go ? widget.toCell : widget.fromCell;
+    return AnimatedPositioned(
+      left: c.dx * widget.cell,
+      top: c.dy * widget.cell,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      child: widget.child,
     );
   }
 }

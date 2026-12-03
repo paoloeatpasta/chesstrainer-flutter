@@ -22,6 +22,7 @@ class GameModel extends ChangeNotifier {
   int selectedElo = 1500;
   String selectedOpeningId = "free";
   int playerColor = kWhite;
+  int freePlayColor = kWhite; // colore scelto per la partita libera
   String message = "";
   String? gameOver;
   bool thinking = false;
@@ -95,6 +96,34 @@ class GameModel extends ChangeNotifier {
 
   bool get isReviewing => reviewOffset > 0;
 
+  /// Animazione di riavvolgimento: pezzi ora in `to` che partono da `from`.
+  List<({int from, int to})> reviewAnim = [];
+  int _animSeq = 0;
+  int get animSeq => _animSeq;
+
+  ({int from, int to})? animFromFor(int sq) {
+    for (final e in reviewAnim) {
+      if (e.to == sq) return e;
+    }
+    return null;
+  }
+
+  /// Mosse da animare per `m` (re e torre in caso di arrocco).
+  List<({int from, int to})> _animFor(Move m, int moverType, {required bool rewind}) {
+    final res = <({int from, int to})>[
+      rewind ? (from: m.to, to: m.from) : (from: m.from, to: m.to),
+    ];
+    if (moverType == 6 && (m.to - m.from).abs() == 2) {
+      final kf = m.from;
+      if (m.to > kf) {
+        res.add(rewind ? (from: kf + 1, to: kf + 3) : (from: kf + 3, to: kf + 1));
+      } else {
+        res.add(rewind ? (from: kf - 1, to: kf - 4) : (from: kf - 4, to: kf - 1));
+      }
+    }
+    return res;
+  }
+
   String get reviewInfo {
     if (reviewOffset == 0) return "";
     final shown = history.length - reviewOffset;
@@ -103,17 +132,34 @@ class GameModel extends ChangeNotifier {
   }
 
   void goBack() {
-    reviewOffset = (reviewOffset + 1).clamp(0, history.length - 1);
+    final maxOff = history.length - 1;
+    if (reviewOffset >= maxOff) return;
+    final idx = history.length - 1 - reviewOffset;
+    if (idx >= 1 && idx - 1 < moves.length) {
+      final m = moves[idx - 1];
+      reviewAnim = _animFor(m, typeOf(history[idx].sq[m.to]), rewind: true);
+      _animSeq++;
+    }
+    reviewOffset = reviewOffset + 1;
     notifyListeners();
   }
 
   void goForward() {
-    reviewOffset = (reviewOffset - 1).clamp(0, reviewOffset);
+    if (reviewOffset <= 0) return;
+    final idx = history.length - 1 - reviewOffset;
+    if (idx < moves.length) {
+      final m = moves[idx];
+      reviewAnim = _animFor(m, typeOf(history[idx].sq[m.from]), rewind: false);
+      _animSeq++;
+    }
+    reviewOffset = reviewOffset - 1;
     notifyListeners();
   }
 
   void goLive() {
     reviewOffset = 0;
+    reviewAnim = [];
+    _animSeq++;
     notifyListeners();
   }
 
@@ -165,14 +211,15 @@ class GameModel extends ChangeNotifier {
     _timers.clear();
     thinking = false;
     // rimuovi le ply finche' non torna il tuo turno, poi anche la tua mossa
+    final popped = <Move>[];
     while (history.length > 1 && moves.isNotEmpty && history.last.turn != playerColor) {
       history.removeLast();
-      moves.removeLast();
+      popped.add(moves.removeLast());
       _moveSANs.removeLast();
     }
     if (history.length > 1 && moves.isNotEmpty) {
       history.removeLast();
-      moves.removeLast();
+      popped.add(moves.removeLast());
       _moveSANs.removeLast();
     }
     board = history.last.clone();
@@ -182,6 +229,12 @@ class GameModel extends ChangeNotifier {
       _lineIndex = _lineIndex < moves.length ? _lineIndex : moves.length;
     }
     lastMove = null;
+    // riavvolgimento animato: ogni pezzo torna alla casa di partenza
+    reviewAnim = [
+      for (final m in popped)
+        ..._animFor(m, typeOf(board.sq[m.from]), rewind: true),
+    ];
+    _animSeq++;
     initPieces();
     _refreshHistory();
     notifyListeners();
@@ -290,13 +343,15 @@ class GameModel extends ChangeNotifier {
     evalCp = null;
     history = [board.clone()];
     reviewOffset = 0;
+    reviewAnim = [];
+    _animSeq++;
     initPieces();
     lastMove = null;
     gameOver = null;
     thinking = false;
     _lineMoves = opening.moves;
     _lineIndex = 0;
-    playerColor = opening.playerSide;
+    playerColor = opening.id == "free" ? freePlayColor : opening.playerSide;
     boardFlipped = (playerColor == kBlack);
     _newGameMessage();
     _refreshHistory();
@@ -343,6 +398,8 @@ class GameModel extends ChangeNotifier {
     if (gameOver != null || thinking || board.turn != playerColor || isReviewing) return;
     final san = board.san(m);
     final wasCapture = board.sq[m.to] != 0 || (typeOf(board.sq[m.from]) == 1 && m.to == board.ep);
+    reviewAnim = [];
+    _animSeq++;
     if (!applyMoveAnimated(m)) return;
     Sounds.instance.playMove(capture: wasCapture);
     _pushHistory();
@@ -398,6 +455,8 @@ class GameModel extends ChangeNotifier {
     }
     final san = board.san(mv);
     final wasCapture = board.sq[mv.to] != 0;
+    reviewAnim = [];
+    _animSeq++;
     if (!applyMoveAnimated(mv)) {
       thinking = false;
       notifyListeners();

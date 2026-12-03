@@ -43,6 +43,11 @@ String extraLabel(String key, String langCode) {
       'fr': 'Partie libre', 'pt': 'Jogo livre', 'ru': 'Свободная партия',
       'zh': '自由对局', 'ar': 'لعبة حرة', 'hi': 'मुक्त खेल',
     },
+    'playAs': {
+      'en': 'Play as:', 'it': 'Gioca come:', 'es': 'Jugar como:',
+      'fr': 'Jouer les :', 'pt': 'Jogar como:', 'ru': 'Играть за:',
+      'zh': '执子颜色：', 'ar': 'العب بـ:', 'hi': 'इनके रूप में खेलें:',
+    },
   };
   return labels[key]?[langCode] ?? labels[key]?['en'] ?? key;
 }
