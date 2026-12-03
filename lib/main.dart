@@ -514,12 +514,13 @@ class _HomePageState extends State<HomePage> {
   Widget reviewControls({Axis axis = Axis.horizontal}) {
     final outline = Theme.of(context).colorScheme.outline;
     final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
-    final circleStyle = IconButton.styleFrom(
-      shape: const CircleBorder(),
-      side: BorderSide(color: outline),
-      backgroundColor: boxColor,
-      minimumSize: const Size(56, 56),
-      padding: const EdgeInsets.all(14),
+    // sfondo identico anche da disattivati: resta chiaro come volume/caffe'
+    final circleStyle = ButtonStyle(
+      backgroundColor: WidgetStatePropertyAll(boxColor),
+      side: WidgetStatePropertyAll(BorderSide(color: outline)),
+      shape: const WidgetStatePropertyAll(CircleBorder()),
+      minimumSize: const WidgetStatePropertyAll(Size(56, 56)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.all(14)),
     );
     final gap = axis == Axis.vertical
         ? const SizedBox(height: 8)
