@@ -186,7 +186,12 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   boardSection(),
                   const SizedBox(height: 8),
-                  reviewControls(),
+                  // allinea i tasti di revisione al centro della scacchiera
+                  // (compensa la larghezza della barra del vantaggio a sinistra)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 68),
+                    child: reviewControls(),
+                  ),
                   sidePanel(),
                 ],
               ),
@@ -207,7 +212,8 @@ class _HomePageState extends State<HomePage> {
                 return Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    // i tasti di revisione restano centrati sulla meta' della scacchiera
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       reviewControls(axis: Axis.vertical),
                       const SizedBox(width: 8),
