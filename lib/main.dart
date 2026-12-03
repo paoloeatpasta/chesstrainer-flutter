@@ -35,7 +35,7 @@ class ChessTrainerApp extends StatelessWidget {
       builder: (context, _) {
         final dark = AppTheme.instance.dark;
         return MaterialApp(
-          title: 'Chess Trainer',
+          title: 'Opening Assistant',
           theme: ThemeData(
             fontFamily: 'sans-serif',
             colorScheme: ColorScheme.fromSeed(
@@ -607,7 +607,7 @@ class _HomePageState extends State<HomePage> {
                   alignment: Alignment.centerLeft,
                   fit: BoxFit.scaleDown,
                   child: const Text(
-                    'Chess Trainer',
+                    'Opening Assistant',
                     style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
                   ),
                 ),

@@ -10,7 +10,7 @@ void main() {
     game.initPieces();
     await tester.pumpWidget(ChessTrainerApp(game: game));
 
-    expect(find.text('Chess Trainer'), findsWidgets);
+    expect(find.text('Opening Assistant'), findsWidgets);
     // nuovo gioco + selettore colore partita libera (selezionato = disabilitato)
     expect(find.byType(FilledButton), findsWidgets);
     expect(find.byType(DropdownButton<int>), findsOneWidget);
