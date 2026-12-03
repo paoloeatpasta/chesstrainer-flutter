@@ -562,16 +562,6 @@ class _HomePageState extends State<HomePage> {
       border: Border.all(color: outline),
       boxShadow: softShadow(context),
     );
-    // stile comune dei 3 pulsanti circolari: lingua, tema, caffe'
-    final circleShadow = BoxDecoration(shape: BoxShape.circle, boxShadow: softShadow(context));
-    final circleStyle = IconButton.styleFrom(
-      shape: const CircleBorder(),
-      side: BorderSide(color: outline),
-      // interno opaco: l'ombra resta solo attorno, non filtra dentro
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      minimumSize: const Size(56, 56),
-      padding: const EdgeInsets.all(14),
-    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
@@ -645,19 +635,6 @@ class _HomePageState extends State<HomePage> {
               onChanged: (id) => setState(() => game.selectedOpeningId = id ?? game.selectedOpeningId),
             ),
           ),
-          // nella partita libera si puo' scegliere il colore
-          if (game.opening.id == "free") ...[
-            const SizedBox(height: 8),
-            Text(extraLabel('playAs', l10n.lang.name), style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(child: _freeColorButton(kWhite)),
-                const SizedBox(width: 8),
-                Expanded(child: _freeColorButton(kBlack)),
-              ],
-            ),
-          ],
           const SizedBox(height: 8),
           // 3. scelta Elo
           Text(l10n.t("eloOpponent"), style: Theme.of(context).textTheme.titleSmall),
@@ -762,14 +739,24 @@ class _HomePageState extends State<HomePage> {
           ),
           const Divider(height: 24),
           Text(l10n.t("moves"), style: Theme.of(context).textTheme.titleSmall),
-          Container(
-            constraints: const BoxConstraints(maxHeight: 180),
-            child: SingleChildScrollView(
-              child: Text(
-                game.moveHistoryText,
-                style: const TextStyle(fontFamily: 'monospace'),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Container(
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  child: SingleChildScrollView(
+                    child: Text(
+                      game.moveHistoryText,
+                      style: const TextStyle(fontFamily: 'monospace'),
+                    ),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              _panelIconColumn(l10n),
+            ],
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -779,107 +766,103 @@ class _HomePageState extends State<HomePage> {
               Text(l10n.f("youPlay", [game.colorName(game.playerColor)])),
             ],
           ),
-          const SizedBox(height: 12),
-          // Riga impostazioni: lingua, tema giorno/notte e donazioni (dimensioni identiche)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              DecoratedBox(
-                decoration: circleShadow,
-                child: PopupMenuButton<AppLanguage>(
-                tooltip: l10n.t("language"),
-                icon: const Icon(Icons.translate),
-                initialValue: l10n.lang,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                style: circleStyle,
-                onSelected: (l) => l10n.setLang(l),
-                itemBuilder: (_) => [
-                  for (final l in AppLanguage.values)
-                    PopupMenuItem(
-                      value: l,
-                      child: Text("${l.flag} ${l.nativeName}"),
-                    ),
-                ],
-              ),
-              ),
-              const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: circleShadow,
-                child: IconButton(
-                  tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
-                  onPressed: AppTheme.instance.toggle,
-                  icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
-                  style: circleStyle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: circleShadow,
-                child: IconButton(
-                  tooltip: donateLabel(l10n.lang.name),
-                  onPressed: () => openDonatePage(),
-                  icon: const Icon(Icons.coffee),
-                  style: circleStyle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              DecoratedBox(
-                decoration: circleShadow,
-                child: IconButton(
-                  tooltip: extraLabel('sound', l10n.lang.name),
-                  onPressed: Sounds.instance.toggle,
-                  icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
-                  style: circleStyle,
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
 
-  Widget _freeColorButton(int c) {
-    final l10n = L10n.instance;
-    final selected = game.freePlayColor == c;
+  /// Colonna di icone accanto alle mosse: lingua, tema, caffe', suoni e,
+  /// nella partita libera, la scelta Bianco/Nero. Restano sempre visibili.
+  Widget _panelIconColumn(L10n l10n) {
     final outline = Theme.of(context).colorScheme.outline;
-    final label = l10n.t(c == kWhite ? "white" : "black");
-    final dot = Container(
-      width: 14,
-      height: 14,
-      decoration: BoxDecoration(
-        color: c == kWhite ? Colors.white : Colors.black,
-        shape: BoxShape.circle,
-        border: Border.all(color: outline),
+    final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final circleShadow = BoxDecoration(shape: BoxShape.circle, boxShadow: softShadow(context));
+    ButtonStyle circleStyle({bool highlight = false}) => IconButton.styleFrom(
+      shape: const CircleBorder(),
+      side: BorderSide(
+        color: highlight ? Theme.of(context).colorScheme.primary : outline,
+        width: highlight ? 2.5 : 1,
       ),
+      backgroundColor: boxColor,
+      minimumSize: const Size(56, 56),
+      padding: const EdgeInsets.all(14),
     );
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: softShadow(context),
-      ),
-      child: SizedBox(
-        height: 44,
-        child: selected
-            ? FilledButton.icon(
-                onPressed: null,
-                style: FilledButton.styleFrom(shape: shape),
-                icon: dot,
-                label: Text(label),
-              )
-            : OutlinedButton.icon(
-                onPressed: () => setState(() {
-                      game.freePlayColor = c;
-                      game.newGame();
-                    }),
-                style: OutlinedButton.styleFrom(shape: shape, side: BorderSide(color: outline)),
-                icon: dot,
-                label: Text(label),
-              ),
-      ),
+    Widget wrap(Widget child) => DecoratedBox(decoration: circleShadow, child: child);
+    final children = <Widget>[
+      wrap(PopupMenuButton<AppLanguage>(
+        tooltip: l10n.t("language"),
+        icon: const Icon(Icons.translate),
+        initialValue: l10n.lang,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        style: circleStyle(),
+        onSelected: (l) => l10n.setLang(l),
+        itemBuilder: (_) => [
+          for (final l in AppLanguage.values)
+            PopupMenuItem(
+              value: l,
+              child: Text("${l.flag} ${l.nativeName}"),
+            ),
+        ],
+      )),
+      const SizedBox(height: 8),
+      wrap(IconButton(
+        tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
+        onPressed: AppTheme.instance.toggle,
+        icon: Icon(AppTheme.instance.dark ? Icons.light_mode : Icons.dark_mode),
+        style: circleStyle(),
+      )),
+      const SizedBox(height: 8),
+      wrap(IconButton(
+        tooltip: donateLabel(l10n.lang.name),
+        onPressed: () => openDonatePage(),
+        icon: const Icon(Icons.coffee),
+        style: circleStyle(),
+      )),
+      const SizedBox(height: 8),
+      wrap(IconButton(
+        tooltip: extraLabel('sound', l10n.lang.name),
+        onPressed: Sounds.instance.toggle,
+        icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
+        style: circleStyle(),
+      )),
+      if (game.opening.id == "free") ...[
+        const SizedBox(height: 8),
+        wrap(IconButton(
+          tooltip: l10n.t("white"),
+          onPressed: () => setState(() {
+            game.freePlayColor = kWhite;
+            game.newGame();
+          }),
+          icon: _colorDot(kWhite),
+          style: circleStyle(highlight: game.freePlayColor == kWhite),
+        )),
+        const SizedBox(height: 8),
+        wrap(IconButton(
+          tooltip: l10n.t("black"),
+          onPressed: () => setState(() {
+            game.freePlayColor = kBlack;
+            game.newGame();
+          }),
+          icon: _colorDot(kBlack),
+          style: circleStyle(highlight: game.freePlayColor == kBlack),
+        )),
+      ],
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: children,
     );
   }
+
+  Widget _colorDot(int c) => Container(
+    width: 18,
+    height: 18,
+    decoration: BoxDecoration(
+      color: c == kWhite ? Colors.white : Colors.black,
+      shape: BoxShape.circle,
+      border: Border.all(color: Theme.of(context).colorScheme.outline),
+    ),
+  );
 
   String _theoryLine(L10n l10n) {
     final ply = game.theoryPly;
