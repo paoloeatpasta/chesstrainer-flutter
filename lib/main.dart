@@ -562,14 +562,51 @@ class _HomePageState extends State<HomePage> {
       border: Border.all(color: outline),
       boxShadow: softShadow(context),
     );
+    final circleShadow = BoxDecoration(shape: BoxShape.circle, boxShadow: softShadow(context));
+    final circleStyle = IconButton.styleFrom(
+      shape: const CircleBorder(),
+      side: BorderSide(color: outline),
+      backgroundColor: boxColor,
+      minimumSize: const Size(56, 56),
+      padding: const EdgeInsets.all(14),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Chess Trainer',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  alignment: Alignment.centerLeft,
+                  fit: BoxFit.scaleDown,
+                  child: const Text(
+                    'Chess Trainer',
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              DecoratedBox(
+                decoration: circleShadow,
+                child: PopupMenuButton<AppLanguage>(
+                  tooltip: l10n.t("language"),
+                  icon: const Icon(Icons.translate),
+                  initialValue: l10n.lang,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  style: circleStyle,
+                  onSelected: (l) => l10n.setLang(l),
+                  itemBuilder: (_) => [
+                    for (final l in AppLanguage.values)
+                      PopupMenuItem(
+                        value: l,
+                        child: Text("${l.flag} ${l.nativeName}"),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           // 1. cerca apertura o difesa
@@ -635,6 +672,19 @@ class _HomePageState extends State<HomePage> {
               onChanged: (id) => setState(() => game.selectedOpeningId = id ?? game.selectedOpeningId),
             ),
           ),
+          // nella partita libera si puo' scegliere il colore
+          if (game.opening.id == "free") ...[
+            const SizedBox(height: 8),
+            Text(extraLabel('playAs', l10n.lang.name), style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(child: _freeColorButton(kWhite)),
+                const SizedBox(width: 8),
+                Expanded(child: _freeColorButton(kBlack)),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           // 3. scelta Elo
           Text(l10n.t("eloOpponent"), style: Theme.of(context).textTheme.titleSmall),
@@ -771,8 +821,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Colonna di icone accanto alle mosse: lingua, tema, caffe', suoni e,
-  /// nella partita libera, la scelta Bianco/Nero. Restano sempre visibili.
+  /// Colonna di icone accanto alle mosse: tema, caffe' e suoni.
+  /// Restano sempre visibili anche con moltissime mosse.
   Widget _panelIconColumn(L10n l10n) {
     final outline = Theme.of(context).colorScheme.outline;
     final boxColor = Theme.of(context).colorScheme.surfaceContainerHighest;
@@ -789,22 +839,6 @@ class _HomePageState extends State<HomePage> {
     );
     Widget wrap(Widget child) => DecoratedBox(decoration: circleShadow, child: child);
     final children = <Widget>[
-      wrap(PopupMenuButton<AppLanguage>(
-        tooltip: l10n.t("language"),
-        icon: const Icon(Icons.translate),
-        initialValue: l10n.lang,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        style: circleStyle(),
-        onSelected: (l) => l10n.setLang(l),
-        itemBuilder: (_) => [
-          for (final l in AppLanguage.values)
-            PopupMenuItem(
-              value: l,
-              child: Text("${l.flag} ${l.nativeName}"),
-            ),
-        ],
-      )),
-      const SizedBox(height: 8),
       wrap(IconButton(
         tooltip: themeModeLabel(l10n.lang.name, AppTheme.instance.dark),
         onPressed: AppTheme.instance.toggle,
@@ -825,28 +859,6 @@ class _HomePageState extends State<HomePage> {
         icon: Icon(Sounds.instance.enabled ? Icons.volume_up : Icons.volume_off),
         style: circleStyle(),
       )),
-      if (game.opening.id == "free") ...[
-        const SizedBox(height: 8),
-        wrap(IconButton(
-          tooltip: l10n.t("white"),
-          onPressed: () => setState(() {
-            game.freePlayColor = kWhite;
-            game.newGame();
-          }),
-          icon: _colorDot(kWhite),
-          style: circleStyle(highlight: game.freePlayColor == kWhite),
-        )),
-        const SizedBox(height: 8),
-        wrap(IconButton(
-          tooltip: l10n.t("black"),
-          onPressed: () => setState(() {
-            game.freePlayColor = kBlack;
-            game.newGame();
-          }),
-          icon: _colorDot(kBlack),
-          style: circleStyle(highlight: game.freePlayColor == kBlack),
-        )),
-      ],
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -854,15 +866,47 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _colorDot(int c) => Container(
-    width: 18,
-    height: 18,
-    decoration: BoxDecoration(
-      color: c == kWhite ? Colors.white : Colors.black,
-      shape: BoxShape.circle,
-      border: Border.all(color: Theme.of(context).colorScheme.outline),
-    ),
-  );
+  Widget _freeColorButton(int c) {
+    final l10n = L10n.instance;
+    final selected = game.freePlayColor == c;
+    final outline = Theme.of(context).colorScheme.outline;
+    final label = l10n.t(c == kWhite ? "white" : "black");
+    final dot = Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: c == kWhite ? Colors.white : Colors.black,
+        shape: BoxShape.circle,
+        border: Border.all(color: outline),
+      ),
+    );
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: softShadow(context),
+      ),
+      child: SizedBox(
+        height: 44,
+        child: selected
+            ? FilledButton.icon(
+                onPressed: null,
+                style: FilledButton.styleFrom(shape: shape),
+                icon: dot,
+                label: Text(label),
+              )
+            : OutlinedButton.icon(
+                onPressed: () => setState(() {
+                      game.freePlayColor = c;
+                      game.newGame();
+                    }),
+                style: OutlinedButton.styleFrom(shape: shape, side: BorderSide(color: outline)),
+                icon: dot,
+                label: Text(label),
+              ),
+      ),
+    );
+  }
 
   String _theoryLine(L10n l10n) {
     final ply = game.theoryPly;
